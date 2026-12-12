@@ -4,6 +4,7 @@ import { DEBUG, debug } from './config.js';
 import { LEVELS, chooseFruit } from './levelConfig.js';
 import { FRUITS, loadFruitAspects } from './fruitConfig.js';
 import { segmentsClose } from './geometry.js';
+import { createJuiceSplash, drawJuiceSplash } from './juiceSplash.js';
 
 function samplePoisson(lambda) {
   const L = Math.exp(-lambda);
@@ -30,6 +31,7 @@ export default class GameMode {
     this.time = 0;
     this.score = 0;
     this.fruits = [];
+    this.juiceSplashes = [];
     this.spawnBoostRemaining = 0;
     this.spawnBoostMultiplier = 1;
     this.spawnBoostDuration = 0;
@@ -60,6 +62,7 @@ export default class GameMode {
     this.time = levelCfg.time;
     this.score = 0;
     this.fruits = [];
+    this.juiceSplashes = [];
     this.spawnQueue = [];
     this.spawnBoostRemaining = 0;
     this.spawnBoostMultiplier = 1;
@@ -76,6 +79,7 @@ export default class GameMode {
     this.container.style.display = 'none';
     cancelAnimationFrame(this.animationId);
     this.pose.stop();
+    this.juiceSplashes.length = 0;
     this.strawberryIndicators = [];
     debug('GameMode exit');
   }
@@ -247,7 +251,7 @@ export default class GameMode {
   // checkCollisions handles slicing detection against both hands and removes
   // fruits that have moved off screen. It also triggers pomegranate explosions
   // and strawberry boosts when appropriate, and cleans up off-screen pieces.
-  checkCollisions(hands) {
+  checkCollisions(hands, now = performance.now()) {
     const palmR = this.canvas.height * 0.03;
     this.fruits.forEach(f => {
       if (!f.alive) return;
@@ -264,6 +268,10 @@ export default class GameMode {
           this.score += f.score;
           const cfg = FRUITS[f.type];
           if (cfg?.spawnBoost) this.handleSpawnBoost(f);
+          if (cfg?.juice && this.canvas.height > 0) {
+            this.juiceSplashes.push(createJuiceSplash(f, h, cfg, this.canvas.height,
+              this.timeSpeed, now));
+          }
           // Pieces spawned from a pomegranate explosion do not exist in
           // the FRUITS config. Guard against undefined so they can be cut
           // without crashing the game.
@@ -308,9 +316,16 @@ export default class GameMode {
     const dt = realDt * this.timeSpeed;
     const hands = await this.pose.update(realDt, false);
     this.fruits.forEach(f => f.update(dt));
-    this.checkCollisions(hands);
+    const now = performance.now();
+    this.juiceSplashes = this.juiceSplashes.filter(splash => splash.expires > now);
+    this.checkCollisions(hands, now);
 
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    // The canvas overlays the camera feed. Draw the juice before the sprites
+    // so the stains stay behind the fruit and track the glass, not the fruit.
+    for (const splash of this.juiceSplashes) {
+      drawJuiceSplash(this.ctx, splash, this.canvas.height, now);
+    }
     this.fruits.forEach(f => f.draw(this.ctx));
     this.drawStrawberryIndicators();
     this.pose.drawPalms(hands);

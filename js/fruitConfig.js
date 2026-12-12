@@ -1,40 +1,48 @@
 // FRUITS defines the artwork and gameplay properties of each fruit type. The
 // images are preloaded before a level starts so spawning a fruit can use a
-// ready-made Image element without waiting for network requests.
+// ready-made Image element without waiting for network requests. Juice colors
+// run from highlight through fill to edge.
 export const FRUITS = {
   strawberry: {
     image: 'img/strawberry.png',
+    juice: ['#ffd0b5', '#ff6275', '#e94152'],
     score: 0,
     size: 0.12,
     spawnBoost: { duration: 10, multiplier: 3 },
   },
   basic: {
     image: 'img/watermelon.png',
+    juice: ['#ffc3aa', '#ff5f82', '#fa3a62'],
     score: 1,
     size: 0.15,
   },
   pineapple: {
     image: 'img/pineapple.png',
+    juice: ['#fff8b6', '#ffcf4f', '#f5a42e'],
     score: 1,
     size: 0.2,
   },
   pear: {
     image: 'img/pear.png',
+    juice: ['#faffb1', '#c6e955', '#9cce3a'],
     score: 2,
     size: 0.15, // fraction of screen height
   },
   apple: {
     image: 'img/apple.png',
+    juice: ['#ffdcc0', '#ff7462', '#ea4b47'],
     score: 3,
     size: 0.12, // fraction of screen height
   },
   mandarine: {
     image: 'img/mandarine.png',
+    juice: ['#fff5a1', '#ffab31', '#fc7c31'],
     score: 4,
     size: 0.08, // fraction of screen height
   },
   blueberry: {
     image: 'img/blueberry.png',
+    juice: ['#c1d4ff', '#8079fa', '#6864db'],
     score: 10,
     size: 0.05, // fraction of screen height
   },
@@ -45,6 +53,7 @@ export const FRUITS = {
   },
   pomegranate: {
     image: 'img/pomegranate.png',
+    juice: ['#ffbbdf', '#ec569c', '#c23b89'],
     sliceAll: {
       piecesImage: 'img/pomegranate_pieces.png',
       // Speed at which explosion pieces travel. Defined in screen heights per

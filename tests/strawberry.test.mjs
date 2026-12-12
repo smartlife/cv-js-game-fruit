@@ -8,7 +8,7 @@ import { FRUITS } from '../js/fruitConfig.js';
 function game(time = 30) {
   const mode = Object.create(GameMode.prototype);
   Object.assign(mode, {
-    level: 0, time, finished: false, fruitsPerSecond: 1,
+    level: 0, time, finished: false, fruitsPerSecond: 1, timeSpeed: 1, juiceSplashes: [],
     spawnBoostRemaining: 0, spawnBoostMultiplier: 1,
     spawnBoostDuration: 0, spawnBoostExtraFruits: 0, strawberryIndicators: [],
   });
@@ -72,6 +72,8 @@ test('cutting a strawberry with both hands gives no points and activates a tripl
   assert.equal(mode.spawnBoostMultiplier, 3);
   assert.equal(mode.spawnBoostRemaining, 10);
   assert.equal(mode.fruits.length, 0);
+  assert.equal(mode.juiceSplashes.length, 1);
+  assert.equal(mode.juiceSplashes[0].ovals.length, 3);
 });
 
 // Check both normal and compressed boosts, including overlapping indicators:
