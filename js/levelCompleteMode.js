@@ -1,3 +1,4 @@
+import { sounds } from './fruitAudio.js';
 import { recordResult } from './leaderboard.js';
 import PoseProcessor from './poseProcessor.js';
 import { FRUITS, loadFruitAspects } from './fruitConfig.js';
@@ -190,6 +191,7 @@ export default class LevelCompleteMode {
       const x2 = canvasRect.left + (h.x / this.canvas.width) * canvasRect.width;
       const y2 = canvasRect.top + (h.y / this.canvas.height) * canvasRect.height;
       if (h.active && segmentRectIntersect({x: x1, y: y1}, {x: x2, y: y2}, rect)) {
+        sounds.cut(FRUITS.basic.size);
         this.handleContinue();
       }
     });

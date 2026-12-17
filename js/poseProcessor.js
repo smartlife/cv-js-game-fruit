@@ -1,4 +1,5 @@
 import { createPoseDetector } from './poseDetector.js';
+import { sounds } from './fruitAudio.js';
 import { USE_STUB, MIN_KP_SCORE, SLICE_MAX_SAMPLE_GAP, debug } from './config.js';
 import SliceMotion from './sliceMotion.js';
 import { motionDebug } from './motionDebug.js';
@@ -258,6 +259,12 @@ export default class PoseProcessor {
       right: this.motion.right.update(right, dt, this.canvas.height)
     };
 
+    // Trigger once per confirmed swing, never on held video frames.
+    for (const side of ['left', 'right']) {
+      if (hands[side]?.active && !this.lastHands[side]?.active) {
+        sounds.swing(hands[side].speed / this.canvas.height);
+      }
+    }
     this.lastHands = hands;
     if (motionDebug.recording) {
       const timestampMs = performance.now();

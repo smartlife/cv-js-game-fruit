@@ -151,3 +151,19 @@ capped at 12 canvas pixels, the old palm circle radius (3% of video height),
 1.8% of video height and 40% of an average step (whichever is smallest), reduced for noisy
 directions, and broken at stroke boundaries or sharp reversals. Prediction is
 fixed per new measurement and fades with the head; it never changes collisions.
+
+## Sound
+
+Click **Enable sound** once to allow Web Audio. Click **Sound: on** to mute.
+The blueberry, watermelon and pineapple buttons enable audio and preview
+small, medium and large cuts even without a camera. The first active frame
+of each hand gesture plays the supplied `audio/air-whip.wav` at a speed
+based on wrist velocity. Direct cuts, including start and continue, play
+cached sounds from `js/fruitAudio.js`. Robots and indirect clears are silent.
+Pomegranate pieces use size 0.075. Repeated cuts vary slightly in pitch
+and duration, with a shared compressor for combos.
+
+The reference watermelon uses 52% air, 95% wet friction, 134% fibre crackle,
+148% body and 305 ms. Screen-relative size smoothly scales duration from
+175 to 370 ms, lowering the resonances and increasing crackle and body
+as fruit gets larger. Sound is optional and does not consume gameplay RNG.

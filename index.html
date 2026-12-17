@@ -5,6 +5,9 @@
   <title>Fruit Slice | Free Webcam Fruit Slicing Game</title>
   <meta name="description" content="Play Fruit Slice, a free browser game that uses webcam hand tracking. Swipe your hand to slice flying fruit and score points. No installation required.">
   <style>
+    #sound-panel { position:fixed; bottom:14px; right:14px; z-index:90; display:flex; gap:4px; padding:5px; background:#101a16dd; border-radius:22px; }
+    #sound-panel button { cursor:pointer; border:0; border-radius:18px; padding:7px 10px; background:#ffffff18; color:white; font-weight:bold; }
+    #sound-panel button:hover, #sound-panel button[aria-pressed=true] { background:#bcff65; color:#102010; }
     #motion-debug { position: fixed; bottom: 8px; left: 8px; right: 8px; z-index: 100; width: fit-content; max-width: calc(100vw - 16px); padding: 8px; border-radius: 8px; background: rgba(0,0,0,.85); color: white; font-size: 13px; }
     #motion-debug button { padding: 8px; margin: 3px; cursor: pointer; }
     #motion-debug-status { display: block; }
@@ -216,7 +219,15 @@
     </div>
   </section>
 
+  <div id="sound-panel" role="group" aria-label="Sound and slice previews">
+    <button aria-pressed="false">Enable sound</button>
+    <button data-fruit="blueberry" title="Small cut">🫐</button>
+    <button data-fruit="basic" title="Medium cut">🍉</button>
+    <button data-fruit="pineapple" title="Large cut">🍍</button>
+  </div>
   <script type="module">
+    import { initSoundPanel } from "./js/fruitAudio.js";
+    initSoundPanel(document.getElementById("sound-panel"));
     import { initMotionDebugPanel } from './js/motionDebug.js';
     import { poseDetector } from './js/poseDetector.js';
     import ModeManager from './js/modeManager.js';

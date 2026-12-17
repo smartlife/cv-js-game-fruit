@@ -1,3 +1,4 @@
+import { sounds } from './fruitAudio.js';
 import PoseProcessor from './poseProcessor.js';
 import Fruit from './fruit.js';
 import { DEBUG, debug } from './config.js';
@@ -267,6 +268,8 @@ export default class GameMode {
           f.alive = false;
           this.score += f.score;
           const cfg = FRUITS[f.type];
+          // A direct hit plays once. Indirect pomegranate clears stay silent.
+          if (f.type !== 'robot') sounds.cut(cfg?.size ?? .075);
           if (cfg?.spawnBoost) this.handleSpawnBoost(f);
           if (cfg?.juice && this.canvas.height > 0) {
             this.juiceSplashes.push(createJuiceSplash(f, h, cfg, this.canvas.height,

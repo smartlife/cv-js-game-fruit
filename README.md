@@ -25,3 +25,7 @@ spacing and 0.6× elongation. It has no bubbles or drips. The initial flash fade
 quickly into a faint exponential tail, and the stain clears after 1.8 real
 seconds. Only direct cuts of fruit create a stain. Robot hits and pomegranate
 fragments have no juice. The effect clears between rounds.
+
+## Sound
+
+Click **Enable sound** to hear your swings and cuts. Faster swings sound shorter. Larger fruit makes a deeper, longer crackle. Use the three fruit buttons to preview the sounds or click **Sound: on** to mute.
