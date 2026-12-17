@@ -6,7 +6,8 @@ This repository now contains the initial structure of a pose‑controlled fruit 
 
 ## Overview
 
-- **index.html** – loads external pose detection libraries and switches between different game modes.
+- **index.html** – offers a pose detector selector and switches between game modes.
+- **js/poseDetector.js** – loads the selected runtime and adapts its output to wrist coordinates in video pixels.
 - **js/poseProcessor.js** – wrapper around pose detection library. Initializes the webcam stream and pose detector once and draws highlighted palms.
 - **js/config.js** – global configuration with a `DEBUG` flag, `USE_STUB` to simulate movement without a webcam and `ACTIVE_SPEED_FRACTION` controlling how fast a hand must move to become active.
 - **js/sliceMotion.js** – confirms a slice from consecutive fast, directionally coherent wrist movements, allowing smooth arcs and rejecting recognition jitter.
@@ -28,7 +29,7 @@ The code is written in small modules so that additional modes (for example a sco
 Serve the repository over HTTP and open `index.html` in a modern browser. For example you can run `npx serve` from the project root. The page will request webcam permissions and show the start screen. Fast palm movements are detected using pose estimation. Slice through the start button with a quick hand motion to begin. Each level defines its own duration and how many fruits appear per second. During the round fruits spawn from the sides of the screen following a Poisson distribution and fall with gravity. Cutting them by moving your hand quickly across a fruit awards score.
 
 The game scales all visuals according to the height of the video feed. The feed is cropped to a 4:3 ratio and displayed full-screen with black borders if necessary. If you set `USE_STUB` to `true` in `js/config.js`, the game will generate mock hand motion so you can test without a webcam. Enable `DEBUG` for verbose console logging from all modules.
-If the MoveNet model fails to load because of CORS restrictions, download the model files locally and update the paths in `js/poseProcessor.js`.
+MediaPipe Pose Landmarker Lite is the default single-player detector. The **Pose detector** menu on the start screen reloads the page with the selected detector. Open `index.html?detector=movenet` to select MoveNet Lightning directly. The selected runtime loads on demand. MediaPipe loads its package and WASM from jsDelivr and its model from Google Cloud Storage. Both detectors feed the same wrist-based slice detection.
 
 Edit `js/levelConfig.js` to tweak the game speed, duration, spawn rate or change which fruits appear in each level. The webcam stream and pose detector are kept alive across modes so they only need to initialize once.
 

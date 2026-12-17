@@ -1,3 +1,4 @@
+import { createPoseDetector } from './poseDetector.js';
 import { USE_STUB, MIN_KP_SCORE, SLICE_MAX_SAMPLE_GAP, debug } from './config.js';
 import SliceMotion from './sliceMotion.js';
 import { motionDebug } from './motionDebug.js';
@@ -36,7 +37,7 @@ export default class PoseProcessor {
    * If a callback is provided it is called once the webcam
    * stream is active but before the pose model finishes loading.
    * This allows callers to show a loading state while the
-   * MoveNet model downloads.
+   * selected pose model downloads.
    */
   async init(onVideoReady = null) {
     this.resetSampling();
@@ -71,27 +72,16 @@ export default class PoseProcessor {
       if (onVideoReady) onVideoReady();
     }
 
-    // load external pose detection library (placeholder)
-    if (window.poseDetection) {
-      try {
-        if (!PoseProcessor.detector) {
-          PoseProcessor.detector = await poseDetection.createDetector(
-            poseDetection.SupportedModels.MoveNet
-          );
-          debug('Pose detector loaded');
-        }
-        this.detector = PoseProcessor.detector;
-      } catch (err) {
-        console.error('Failed to load pose detector:', err);
-      }
+    if (!USE_STUB) {
+      PoseProcessor.detector ??= await createPoseDetector();
+      this.detector = PoseProcessor.detector;
+      debug('Pose detector loaded');
     }
   }
 
   async estimate() {
     if (USE_STUB) return {};
-    if (!this.detector) return null;
-    const poses = await this.detector.estimatePoses(this.video, { flipHorizontal: true });
-    return poses[0] || null;
+    return this.detector ? this.detector.estimate(this.video) : null;
   }
 
   // Mirror the gameplay coordinate system on the foreground layer and clear
