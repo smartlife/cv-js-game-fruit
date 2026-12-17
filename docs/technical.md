@@ -2,7 +2,8 @@
 
 ## Overview
 
-- **index.html** – loads external pose detection libraries and switches between different game modes.
+- **index.html** – offers a pose detector selector and switches between game modes.
+- **js/poseDetector.js** – loads the selected runtime and adapts its output to wrist coordinates in video pixels.
 - **js/poseProcessor.js** – wrapper around pose detection library. Initializes the webcam stream and pose detector once and draws fading ice-blue blade trails.
 - **js/config.js** – global configuration with a `DEBUG` flag, `USE_STUB` to simulate movement without a webcam and `ACTIVE_SPEED_FRACTION` controlling how fast a hand must move to become active.
 - **js/sliceMotion.js** – confirms a slice from consecutive fast, directionally coherent wrist movements, allowing smooth arcs and rejecting recognition jitter.
@@ -24,7 +25,7 @@ The code is written in small modules so that additional modes (for example a sco
 From the project root, run `npx serve` and open the localhost URL it prints. For remote hosting, serve the page over HTTPS so the browser can grant webcam access.
 
 The game scales all visuals according to the height of the video feed. The feed is cropped to a 4:3 ratio and displayed full-screen with black borders if necessary. If you set `USE_STUB` to `true` in `js/config.js`, the game will generate mock hand motion so you can test without a webcam. Enable `DEBUG` for verbose console logging from all modules.
-If the MoveNet model fails to load because of CORS restrictions, download the model files locally and update the paths in `js/poseProcessor.js`.
+MediaPipe Pose Landmarker Lite is the default single-player detector. The **Pose detector** menu reloads the page with the selected detector. Open `index.html?detector=movenet` to select MoveNet Lightning directly. The selected runtime loads on demand. MediaPipe loads its package and WASM from jsDelivr and its model from Google Cloud Storage.
 
 Edit `js/levelConfig.js` to tweak the game speed, duration, spawn rate or change which fruits appear in each level. The webcam stream and pose detector are kept alive across modes so they only need to initialize once.
 

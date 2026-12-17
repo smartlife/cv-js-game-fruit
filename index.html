@@ -46,6 +46,15 @@
     .video-container video {
       transform: scaleX(-1);
     }
+    #pose-settings {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      z-index: 11;
+      padding: 0.5rem;
+      color: white;
+      background: rgba(0, 0, 0, 0.75);
+    }
     #start-fruit {
       position: absolute;
       top: 20%;
@@ -168,7 +177,14 @@
     <span id="motion-debug-status" role="status"></span>
   </aside>
   <section id="start-screen" class="screen"><div class="video-container"><video id="intro-video" autoplay muted playsinline></video><canvas id="intro-canvas"></canvas></div>
-    <div id="instruction-text">Enable webcam and show hands — they control the game.</div>
+    <label id="pose-settings">
+      Pose detector
+      <select id="pose-detector">
+        <option value="mediapipe">MediaPipe Pose Landmarker Lite</option>
+        <option value="movenet">MoveNet Lightning</option>
+      </select>
+    </label>
+    <div id="instruction-text" role="status">Enable webcam and show hands — they control the game.</div>
     <div id="start-text">Slice the fruit by hand to play</div>
     <img id="start-fruit" alt="Start">
   </section>
@@ -200,19 +216,23 @@
     </div>
   </section>
 
-  <!-- External libraries for pose detection -->
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-core"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-converter"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/pose-detection"></script>
-
   <script type="module">
     import { initMotionDebugPanel } from './js/motionDebug.js';
-    initMotionDebugPanel();
+    import { poseDetector } from './js/poseDetector.js';
     import ModeManager from './js/modeManager.js';
     import StartMode from './js/startMode.js';
     import GameMode from './js/gameMode.js';
     import LevelCompleteMode from './js/levelCompleteMode.js';
+
+    initMotionDebugPanel();
+    // Reload on selection to start the camera and detector together.
+    const detectorSelect = document.getElementById('pose-detector');
+    detectorSelect.value = poseDetector;
+    detectorSelect.addEventListener('change', () => {
+      const url = new URL(location.href);
+      url.searchParams.set('detector', detectorSelect.value);
+      location.assign(url.href);
+    });
 
     const manager = new ModeManager();
     const start = new StartMode(manager);

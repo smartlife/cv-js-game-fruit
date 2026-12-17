@@ -11,7 +11,7 @@ Swipe your hand in front of your webcam to slice flying fruit and score points b
 
 ## Technical note
 
-Fruit Slice uses MoveNet pose estimation to track wrist movement. See the [technical documentation](docs/technical.md) for local setup, configuration, and testing.
+Fruit Slice tracks wrists with MediaPipe Pose Landmarker Lite by default. Choose MoveNet Lightning from the **Pose detector** menu on the start screen. See the [technical documentation](docs/technical.md) for local setup, configuration, and testing.
 
 ## Juice on fruit cuts
 

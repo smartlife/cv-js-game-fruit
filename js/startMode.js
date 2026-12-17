@@ -43,7 +43,16 @@ export default class StartMode {
       if (this.instructionText) this.instructionText.textContent = 'loading...';
     };
 
-    await Promise.all([this.pose.init(onReady), loadFruitAspects()]);
+    try {
+      await Promise.all([this.pose.init(onReady), loadFruitAspects()]);
+    } catch (error) {
+      console.error('Could not initialize tracking:', error);
+      if (this.instructionText) {
+        this.instructionText.textContent =
+          'Could not start tracking. Check camera access or try another pose detector.';
+      }
+      return;
+    }
 
     const h = FRUITS.basic.size * 100;
     this.startFruit.style.height = `${h}vh`;
