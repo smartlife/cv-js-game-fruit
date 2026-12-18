@@ -80,7 +80,7 @@ export function renderCut(size, seed = 422) {
 class FruitAudio {
   cuts = new Map();
 
-  // Prepare all configured sizes on the first user gesture. A missing WAV
+  // Prepare all configured sizes on the first sound attempt. A missing WAV
   // should only silence the swing, leaving synthesized cuts available.
   enable() {
     if (!this.ctx) {
@@ -131,31 +131,35 @@ class FruitAudio {
 
 export const sounds = new FruitAudio();
 
-// The camera itself cannot unlock autoplay. Offer explicit sound controls
-// and previews even when the player has no webcam connected.
-export function initSoundPanel(panel) {
-  const toggle = panel.querySelector('button');
+// Web Audio has no universal permission prompt. Observe actual context state:
+// resume may stay pending until a trusted gesture, so never await it at startup.
+// Remember explicit mute separately to prevent unrelated clicks undoing it.
+export function initSoundPanel(button) {
+  let muted = false;
+  const label = button.querySelector('span');
   const refresh = () => {
-    const on = sounds.ctx?.state === 'running' && !!sounds.output?.gain.value;
-    toggle.textContent = on ? 'Sound: on' : 'Enable sound';
-    toggle.setAttribute('aria-pressed', String(on));
+    const on = !muted && sounds.ctx?.state === 'running';
+    button.setAttribute('aria-pressed', String(on));
+    label.textContent = on ? 'Mute sound' : 'Click to enable sound';
   };
-  panel.onclick = async (event) => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    if (button === toggle && toggle.getAttribute('aria-pressed') === 'true') {
-      sounds.output.gain.value = 0;
-    } else {
-      try {
-        await sounds.enable();
-        sounds.ctx.onstatechange = refresh;
-        sounds.cut(FRUITS[button.dataset.fruit || 'basic'].size);
-      } catch (error) {
-        toggle.textContent = 'Sound unavailable';
-        console.warn(error);
-        return;
-      }
+  const attempt = () => {
+    try {
+      sounds.enable().then(refresh, refresh);
+      sounds.ctx.onstatechange = refresh;
+      refresh();
+    } catch {
+      label.textContent = 'Sound unavailable';
     }
-    refresh();
   };
+  button.onclick = () => {
+    muted = button.getAttribute('aria-pressed') === 'true';
+    if (muted) {
+      sounds.output.gain.value = 0;
+      refresh();
+    } else attempt();
+  };
+  document.addEventListener('click', event => {
+    if (!button.contains(event.target) && !muted && sounds.ctx?.state !== 'running') attempt();
+  }, true);
+  attempt();
 }

@@ -1,4 +1,4 @@
-import { createPoseDetector } from './poseDetector.js';
+import { createPoseDetector, poseDetector } from './poseDetector.js';
 import { sounds } from './fruitAudio.js';
 import { USE_STUB, MIN_KP_SCORE, SLICE_MAX_SAMPLE_GAP, debug } from './config.js';
 import SliceMotion from './sliceMotion.js';
@@ -222,6 +222,7 @@ export default class PoseProcessor {
       this.lastSampleWallMs = updateStartedMs;
     }
     let rawWrists = null;
+    let keypoints = [];
     let left = null;
     let right = null;
     if (USE_STUB) {
@@ -237,6 +238,8 @@ export default class PoseProcessor {
     } else {
       const pose = await this.estimate();
       if (pose) {
+        // Snapshot model output before confidence checks or mirroring.
+        if (motionDebug.recording) keypoints = (pose.rawKeypoints ?? pose.keypoints).map(p => ({ ...p }));
         const scaleX = this.canvas.width / this.video.videoWidth;
         const scaleY = this.canvas.height / this.video.videoHeight;
         const leftKP = pose.keypoints.find(p => p.name === 'left_wrist');
@@ -269,6 +272,9 @@ export default class PoseProcessor {
     if (motionDebug.recording) {
       const timestampMs = performance.now();
       motionDebug.append({ timestampMs, dt, renderDt, frameTime, updateStartedMs,
+        source: USE_STUB ? "stub" : poseDetector, keypoints,
+        missingWrists: ["left", "right"].filter(side => !rawWrists?.[side]),
+        viewport: { width: globalThis.innerWidth, height: globalThis.innerHeight },
         processingMs: timestampMs - updateStartedMs,
         sampleIntervalMs: this.lastDebugSampleMs == null ? null : timestampMs - this.lastDebugSampleMs,
         screen: this.canvas.closest('.screen')?.id,

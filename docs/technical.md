@@ -64,16 +64,14 @@ confirmation. The same detector controls the start
 button and fruit slicing, separately for each hand. Tune the `SLICE_*` constants
 in `js/config.js` together with `ACTIVE_SPEED_FRACTION`.
 
-Temporary motion diagnostics: set `SHOW_MOTION_DEBUG_PANEL = true` in
-`js/config.js` to reveal the panel (hidden by default), then use the mouse buttons in the bottom-left panel to
-start a new recording, stop it, then download JSON. Recording is off by default
-and stays stopped after reload. The last recording is stored under
-`fruit-slice:motion-debug:v1` in LocalStorage, flushed once per second and on
-stop. Starting again replaces it. Capture stops at 1500 frames to bound storage;
-if storage is unavailable, download still works until the page closes.
-Logs contain wrist coordinates/confidence, video and canvas dimensions, mode,
-sample/processing timing, per-hand activation and every detector gate, plus
-threshold settings. They contain no webcam images/video and are not uploaded.
+Open **Debug ↓** at the bottom left on any screen. Select the detector
+before playing, since switching reloads the page and clears the log.
+The default rolling recorder retains 60 seconds in tab memory. **Download JSON**
+prunes expired frames again at click time. Unchecking the log clears it.
+Schema 2 includes the tracking source, screen, viewport, canvas, video dimensions,
+timestamps, original keypoints (normalized MediaPipe landmarks with visibility
+or MoveNet pixels with scores), missing wrists, decisions and diagnostics.
+Empty detections have an empty keypoint array. No images or sound are stored.
 
 Pose updates now consume each camera `currentTime` once, independently of the
 display refresh rate. Speed uses elapsed camera time; repeated display frames
@@ -154,9 +152,10 @@ fixed per new measurement and fades with the head; it never changes collisions.
 
 ## Sound
 
-Click **Enable sound** once to allow Web Audio. Click **Sound: on** to mute.
-The blueberry, watermelon and pineapple buttons enable audio and preview
-small, medium and large cuts even without a camera. The first active frame
+The game tries AudioContext.resume() at startup and observes state changes.
+If autoplay is blocked, the first click retries, including a tap on the
+large sound button. Explicit mute suppresses automatic retries in this page.
+The first active frame
 of each hand gesture plays the supplied `audio/air-whip.wav` at a speed
 based on wrist velocity. Direct cuts, including start and continue, play
 cached sounds from `js/fruitAudio.js`. Robots and indirect clears are silent.

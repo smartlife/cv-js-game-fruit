@@ -41,6 +41,8 @@ export async function createPoseDetector() {
       const landmarks = detector.detectForVideo(video, performance.now()).landmarks[0];
       if (!landmarks) return null;
       return {
+        // Preserve all native landmarks for diagnostics before wrist filtering.
+        rawKeypoints: landmarks,
         keypoints: wrists.map(([index, name]) => ({
           name,
           x: landmarks[index].x * video.videoWidth,

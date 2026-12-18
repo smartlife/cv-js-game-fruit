@@ -11,7 +11,7 @@ Swipe your hand in front of your webcam to slice flying fruit and score points b
 
 ## Technical note
 
-Fruit Slice tracks wrists with MediaPipe Pose Landmarker Lite by default. Choose MoveNet Lightning from the **Pose detector** menu on the start screen. See the [technical documentation](docs/technical.md) for local setup, configuration, and testing.
+Fruit Slice tracks wrists with MediaPipe Pose Landmarker Lite by default. Choose MoveNet Lightning under **Debug ↓** in the lower left. Switching restarts the game. See the [technical documentation](docs/technical.md) for local setup, configuration, and testing.
 
 ## Juice on fruit cuts
 
@@ -28,4 +28,6 @@ fragments have no juice. The effect clears between rounds.
 
 ## Sound
 
-Click **Enable sound** to hear your swings and cuts. Faster swings sound shorter. Larger fruit makes a deeper, longer crackle. Use the three fruit buttons to preview the sounds or click **Sound: on** to mute.
+Sound starts automatically when the browser allows it. Otherwise click **Click to enable sound** at the bottom or tap anywhere in the game. Use **Mute sound** to turn it off. Faster swings sound shorter. Larger fruit makes a deeper, longer crackle.
+
+**Debug ↓** lets you download the last minute of motion data as JSON. The log stays in this tab and contains no camera images or sound. Uncheck **Log last 60 seconds** to stop recording and clear it.

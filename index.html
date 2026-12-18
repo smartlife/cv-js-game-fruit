@@ -2,15 +2,40 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Fruit Slice | Free Webcam Fruit Slicing Game</title>
   <meta name="description" content="Play Fruit Slice, a free browser game that uses webcam hand tracking. Swipe your hand to slice flying fruit and score points. No installation required.">
   <style>
-    #sound-panel { position:fixed; bottom:14px; right:14px; z-index:90; display:flex; gap:4px; padding:5px; background:#101a16dd; border-radius:22px; }
-    #sound-panel button { cursor:pointer; border:0; border-radius:18px; padding:7px 10px; background:#ffffff18; color:white; font-weight:bold; }
-    #sound-panel button:hover, #sound-panel button[aria-pressed=true] { background:#bcff65; color:#102010; }
-    #motion-debug { position: fixed; bottom: 8px; left: 8px; right: 8px; z-index: 100; width: fit-content; max-width: calc(100vw - 16px); padding: 8px; border-radius: 8px; background: rgba(0,0,0,.85); color: white; font-size: 13px; }
-    #motion-debug button { padding: 8px; margin: 3px; cursor: pointer; }
-    #motion-debug-status { display: block; }
+    #sound-panel, #motion-debug summary, #motion-debug button {
+      cursor: pointer; color: white; background: #101b1cf2; border: 1px solid #ffffff66;
+      font: bold 16px system-ui; padding: 12px 16px; border-radius: 16px;
+    }
+    #sound-panel {
+      position: fixed; bottom: 5vh; left: 50%; transform: translateX(-50%); z-index: 90;
+      display: flex; align-items: center; justify-content: center; gap: .55em;
+      color: #102010; background: #bcff65; font-size: clamp(18px, 3.2vh, 32px);
+      padding: .72em 1.3em; border-radius: 2em; box-shadow: 0 4px 20px #0007;
+      max-width: calc(100vw - 32px); width: max-content;
+    }
+    #sound-panel[aria-pressed=true] {
+      background: #101b1ce6; color: white; font-size: 16px; bottom: 16px;
+    }
+    #sound-panel svg { width: 1.35em; flex: none; }
+    #sound-panel:hover, #motion-debug summary:hover, #motion-debug button:hover { filter: brightness(1.2); }
+    #motion-debug { position: fixed; bottom: 16px; left: 12px; z-index: 100; color: white; }
+    #motion-debug summary { list-style: none; width: fit-content; }
+    #motion-debug summary::-webkit-details-marker { display: none; }
+    #motion-debug section {
+      position: absolute; bottom: calc(100% + 10px); padding: 18px; border-radius: 16px;
+      background: #101b1cf7; width: min(290px, 86vw); max-height: 60vh; overflow: auto;
+      display: grid; gap: 12px; box-sizing: border-box; box-shadow: 0 4px 20px #0007;
+    }
+    #motion-debug select { display: block; width: 100%; padding: 8px; margin-top: 6px; }
+    #motion-debug small { color: #d6e6e3; line-height: 1.4; }
+    @media (max-width: 640px) {
+      #motion-debug section { bottom: 155px; max-height: calc(100dvh - 190px); }
+      #sound-panel, #sound-panel[aria-pressed=true] { bottom: 80px; }
+    }
     body {
       margin: 0;
       font-family: sans-serif;
@@ -48,15 +73,6 @@
     }
     .video-container video {
       transform: scaleX(-1);
-    }
-    #pose-settings {
-      position: absolute;
-      top: 1rem;
-      right: 1rem;
-      z-index: 11;
-      padding: 0.5rem;
-      color: white;
-      background: rgba(0, 0, 0, 0.75);
     }
     #start-fruit {
       position: absolute;
@@ -173,13 +189,9 @@
 
 </head>
 <body>
-  <aside hidden id="motion-debug" aria-label="Временная диагностика движения">
-    <strong>Диагностика движения</strong>
-    <button id="motion-debug-toggle" type="button">Начать новую запись</button>
-    <button id="motion-debug-download" type="button" disabled>Скачать лог JSON</button>
-    <span id="motion-debug-status" role="status"></span>
-  </aside>
-  <section id="start-screen" class="screen"><div class="video-container"><video id="intro-video" autoplay muted playsinline></video><canvas id="intro-canvas"></canvas></div>
+  <details id="motion-debug">
+    <summary>Debug ↓</summary>
+    <section aria-label="Tracking settings">
     <label id="pose-settings">
       Pose detector
       <select id="pose-detector">
@@ -187,6 +199,13 @@
         <option value="movenet">MoveNet Lightning</option>
       </select>
     </label>
+      <small>Changing the detector restarts the game and clears the log.</small>
+      <label><input id="motion-log" type="checkbox" checked> Log last 60 seconds</label>
+      <small>Keypoints only, in this tab. No video or audio. Turning off clears the log.</small>
+      <button id="motion-debug-download" type="button">Download JSON</button>
+    </section>
+  </details>
+  <section id="start-screen" class="screen"><div class="video-container"><video id="intro-video" autoplay muted playsinline></video><canvas id="intro-canvas"></canvas></div>
     <div id="instruction-text" role="status">Enable webcam and show hands — they control the game.</div>
     <div id="start-text">Slice the fruit by hand to play</div>
     <img id="start-fruit" alt="Start">
@@ -219,12 +238,13 @@
     </div>
   </section>
 
-  <div id="sound-panel" role="group" aria-label="Sound and slice previews">
-    <button aria-pressed="false">Enable sound</button>
-    <button data-fruit="blueberry" title="Small cut">🫐</button>
-    <button data-fruit="basic" title="Medium cut">🍉</button>
-    <button data-fruit="pineapple" title="Large cut">🍍</button>
-  </div>
+  <button id="sound-panel" type="button" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/>
+      <path d="M16 8q4 4 0 8M19 5q7 7 0 14"/>
+    </svg>
+    <span>Click to enable sound</span>
+  </button>
   <script type="module">
     import { initSoundPanel } from "./js/fruitAudio.js";
     initSoundPanel(document.getElementById("sound-panel"));
