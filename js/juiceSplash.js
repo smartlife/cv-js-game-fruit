@@ -2,9 +2,44 @@ const LIFE = 1.8;
 const TAIL_END = Math.exp(-2.7);
 const TAU = 2 * Math.PI;
 
-// Keep the lab's three ovals, 1.2× spacing and 0.6× stretch. The configured
-// fruit height and optional splashScale scale the entire cluster, including its spread and highlights.
-// Motion is in pixels per real second, normalized by canvas height.
+const OPACITY = 0.76;
+
+// Matching cubic segments let us blend a soft puddle and a broad cartoon
+// splat without growing narrow spikes. Local coordinates follow the swipe.
+const puddle = [
+  [-96, 12], [-96,-10,-77,-17,-60,-24], [-43,-31,-47,-65,-15,-69],
+  [9,-72,13,-44,37,-47], [58,-50,64,-64,85,-58],
+  [115,-49,111,-6,89,10], [71,23,56,18,47,37],
+  [35,63,11,75,-12,65], [-35,55,-30,36,-56,44],
+  [-77,50,-87,37,-90,30]
+];
+const splat = [
+  [-107,-22], [-105,-63,-62,-34,-43,-32], [-21,-30,-27,-88,8,-89],
+  [44,-90,25,-22,55,-36], [82,-49,103,-42,106,-17],
+  [111,16,54,5,57,29], [58,46,82,66,55,80],
+  [26,95,10,39,-14,50], [-36,60,-57,98,-79,71],
+  [-100,43,-57,23,-74,5],
+];
+
+// Cache the geometry once per hit. Detached beads move outward as it opens.
+function outline(mix) {
+  const path = new Path2D();
+  for (let i = 0; i < puddle.length; i++) {
+    const points = puddle[i].map((v, j) => v + (splat[i][j] - v) * mix);
+    if (i === 0) path.moveTo(...points);
+    else path.bezierCurveTo(...points);
+  }
+  path.bezierCurveTo(-93, 23 - 23 * mix, -96 - 12 * mix, 19 - 22 * mix,
+    -96 - 11 * mix, 12 - 34 * mix);
+  path.closePath();
+  const rim = new Path2D();
+  rim.rect(-120, -100, 240, 200);
+  rim.addPath(path, new DOMMatrix().translate(-4, -16));
+  return { shape: path, rim };
+}
+
+// Size follows fruit height, while gesture speed controls drift and stretch.
+// Store numeric shape parameters so headless simulations need no canvas.
 export function createJuiceSplash(fruit, hand, config, height, timeSpeed, now) {
   const vx = (0.76 * (hand.vx || 0) + 0.42 * (fruit.vx || 0) * timeSpeed) / height;
   const vy = (0.76 * (hand.vy || 0) + 0.42 * (fruit.vy || 0) * timeSpeed) / height;
@@ -15,57 +50,77 @@ export function createJuiceSplash(fruit, hand, config, height, timeSpeed, now) {
   const strength = Math.min(1.75, 0.67 + impact * 0.22);
   const drift = Math.min(0.1, impact * 0.021);
   const radius = 0.084 * (config.splashScale ?? 1) * (config.size / 0.15) * strength * (0.9 + Math.random() * 0.22);
-  const ovals = Array.from({ length: 3 }, (_, index) => {
-    const progress = index / 2;
-    return {
-      x: radius * 1.2 * (0.39 + progress * 0.88 + Math.random() * 0.32),
-      y: radius * 1.2 * (index % 2 === 0 ? 1 : -1) * (0.22 + Math.random() * 0.50),
-      size: radius * (1 - progress * 0.49) * (0.27 + Math.random() * 0.29),
-      angle: -0.45 + Math.random() * 0.9,
-    };
-  });
+  const mix = Math.random();
+  const ovals = [[-77,-72], [75,72], [124,-38]].map(([x,y], i) => ({
+    x: x + Math.random() * 12, y: y + Math.random() * 14 - 7,
+    size: (i === 1 ? 12 : 8) + Math.random() * 5,
+  }));
   return {
     x: fruit.x / height + Math.cos(angle) * drift,
     y: fruit.y / height + Math.sin(angle) * drift,
-    angle, radius, ovals, palette: config.juice,
-    stretch: 1 + 0.6 * (0.55 + strength * 0.32),
+    angle, radius, mix, ovals, palette: config.juice,
+    stretch: 1.05 + strength * 0.26 - mix * 0.18,
     start: now, expires: now + LIFE * 1000,
   };
 }
 
-// Draw the overlapping ovals as one fill so their joins have no visible seams.
-// A brief exponential flash gives way to a weaker exponential tail. Its final
-// value is subtracted so it reaches zero at the 1.8 s cutoff.
+// One translucent fill, a darker lower lip and a curved glint keep the
+// camera visible. The outline stays fixed throughout the 1.8 second fade.
 export function drawJuiceSplash(ctx, splash, height, now) {
-  const { x, y, radius, angle, stretch, ovals, palette, start, expires } = splash;
+  const { x, y, radius, angle, stretch, mix, ovals, palette, start, expires } = splash;
   if (now >= expires) return;
   const age = Math.max(0, (now - start) / 1000);
-  const progress = age / LIFE;
-  const tail = (Math.exp(-2.7 * progress) - TAIL_END) / (1 - TAIL_END);
-  const bloom = height * (0.76 + 0.24 * (1 - Math.exp(-age * 38)));
+  const tail = (Math.exp(-2.7 * age / LIFE) - TAIL_END) / (1 - TAIL_END);
+  const alpha = OPACITY * (0.45 * Math.exp(-12 * age) + 0.55 * tail);
+  const bloom = 1 - 0.42 * Math.exp(-age * 42);
+  const scale = height * radius * bloom / 100;
+  const { shape, rim } = splash.paths ??= outline(mix);
   ctx.save();
-  ctx.globalAlpha = 0.96 * (0.77 * Math.exp(-17 * progress) + 0.23 * tail);
   ctx.translate(x * height, y * height);
   ctx.rotate(angle);
-  ctx.scale(stretch * bloom, bloom);
-  const gradient = ctx.createLinearGradient(0, -radius, 0, radius);
-  gradient.addColorStop(0, palette[0]);
-  gradient.addColorStop(0.72, palette[1]);
-  gradient.addColorStop(1, palette[2]);
-  ctx.fillStyle = gradient;
+  ctx.scale(scale * stretch, scale);
+  ctx.save();
+  ctx.clip(shape);
+  const fill = ctx.createLinearGradient(0, -85, 0, 65);
+  fill.addColorStop(0, palette[0]);
+  fill.addColorStop(0.43, palette[1]);
+  fill.addColorStop(1, palette[2]);
+  ctx.globalAlpha = alpha * (0.64 + 0.26 * mix);
+  ctx.fillStyle = fill;
+  ctx.fillRect(-120, -100, 240, 200);
+  ctx.globalAlpha = alpha * 0.67;
+  ctx.fillStyle = palette[2];
+  ctx.fill(rim, 'evenodd');
+  ctx.strokeStyle = palette[0];
+  ctx.lineWidth = 5;
+  ctx.stroke(shape);
+  ctx.translate(-15 + mix * 23, -69 - mix * 20);
   ctx.beginPath();
-  ctx.ellipse(0, 0, radius * 0.87, radius * 0.87, 0, 0, TAU);
-  ctx.closePath();
-  for (const oval of ovals) {
-    const width = oval.size * 1.25;
-    ctx.moveTo(oval.x + width * Math.cos(oval.angle), oval.y + width * Math.sin(oval.angle));
-    ctx.ellipse(oval.x, oval.y, width, oval.size, oval.angle, 0, TAU);
-    ctx.closePath();
+  ctx.moveTo(-23, 30);
+  ctx.bezierCurveTo(-20, 17, -12, 9, 0, 9);
+  ctx.bezierCurveTo(7, 9, 7, 16, 1, 17);
+  ctx.bezierCurveTo(-10, 19, -13, 25, -18, 33);
+  ctx.quadraticCurveTo(-25, 38, -23, 30);
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = '#fffcec';
+  ctx.fill();
+  ctx.restore();
+  const spread = 1 + 0.12 * (1 - Math.exp(-age * 18));
+  for (const bead of ovals) {
+    ctx.save();
+    ctx.translate(bead.x * spread, bead.y * spread);
+    ctx.rotate(Math.atan2(bead.y, bead.x));
+    ctx.scale(bead.size * (1 + mix * 0.4), bead.size);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = palette[1];
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, TAU);
+    ctx.fill();
+    ctx.fillStyle = '#fffcec';
+    ctx.beginPath();
+    ctx.ellipse(-0.27, -0.41, 0.34, 0.16, -0.65, 0, TAU);
+    ctx.fill();
+    ctx.restore();
   }
-  ctx.fill();
-  ctx.fillStyle = '#ffffffa0';
-  ctx.beginPath();
-  ctx.ellipse(-radius * 0.22, -radius * 0.39, radius * 0.33, radius * 0.09, -0.15, 0, TAU);
-  ctx.fill();
   ctx.restore();
 }

@@ -174,3 +174,7 @@ as fruit gets larger. Sound is optional and does not consume gameplay RNG.
 ## Juice appearance
 
 Each fruit's `juice` palette sets the highlight, body and edge colors. Apple uses a white-green highlight and a deeper green edge than pear. The optional `splashScale` multiplies all splash radii and satellite offsets. Pineapple uses 0.85. Other fruit default to 1. Sprite size, collisions and audio are independent of this multiplier.
+
+The renderer blends two matching cubic outlines once per cut and caches the
+outline and lower rim on the splash. The three droplets spread slightly as
+the patch expands. Adjust OPACITY in js/juiceSplash.js for the entire effect.

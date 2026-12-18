@@ -24,10 +24,8 @@ the camera feed and behind the fruits. The fruit's configured height scales the
 whole splash. The hand and fruit velocities determine its direction and impact,
 with fruit velocity adjusted for the level's movement speed.
 
-The gameplay preset uses a round core with three oval satellites at 1.2×
-spacing and 0.6× elongation. It has no bubbles or drips. The initial flash fades
-quickly into a faint exponential tail, and the stain clears after 1.8 real
-seconds. Only direct cuts of fruit create a stain. Robot hits and pomegranate
+Splash shapes range from a transparent puddle to a rounded splat with three
+small droplets. Each splash fades over 1.8 seconds of play. Only direct cuts of fruit create a stain. Robot hits and pomegranate
 fragments have no juice. The effect clears between rounds.
 
 ## Sound
