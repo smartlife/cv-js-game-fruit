@@ -3,7 +3,7 @@ const TAIL_END = Math.exp(-2.7);
 const TAU = 2 * Math.PI;
 
 // Keep the lab's three ovals, 1.2× spacing and 0.6× stretch. The configured
-// fruit height scales the entire cluster, including its spread and highlights.
+// fruit height and optional splashScale scale the entire cluster, including its spread and highlights.
 // Motion is in pixels per real second, normalized by canvas height.
 export function createJuiceSplash(fruit, hand, config, height, timeSpeed, now) {
   const vx = (0.76 * (hand.vx || 0) + 0.42 * (fruit.vx || 0) * timeSpeed) / height;
@@ -14,7 +14,7 @@ export function createJuiceSplash(fruit, hand, config, height, timeSpeed, now) {
     : Math.atan2(hand.y - hand.prevY, hand.x - hand.prevX);
   const strength = Math.min(1.75, 0.67 + impact * 0.22);
   const drift = Math.min(0.1, impact * 0.021);
-  const radius = 0.084 * (config.size / 0.15) * strength * (0.9 + Math.random() * 0.22);
+  const radius = 0.084 * (config.splashScale ?? 1) * (config.size / 0.15) * strength * (0.9 + Math.random() * 0.22);
   const ovals = Array.from({ length: 3 }, (_, index) => {
     const progress = index / 2;
     return {

@@ -170,3 +170,7 @@ The reference watermelon uses 52% air, 95% wet friction, 134% fibre crackle,
 148% body and 305 ms. Screen-relative size smoothly scales duration from
 175 to 370 ms, lowering the resonances and increasing crackle and body
 as fruit gets larger. Sound is optional and does not consume gameplay RNG.
+
+## Juice appearance
+
+Each fruit's `juice` palette sets the highlight, body and edge colors. Apple uses a white-green highlight and a deeper green edge than pear. The optional `splashScale` multiplies all splash radii and satellite offsets. Pineapple uses 0.85. Other fruit default to 1. Sprite size, collisions and audio are independent of this multiplier.

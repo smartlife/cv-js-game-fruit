@@ -19,6 +19,7 @@ export const FRUITS = {
   pineapple: {
     image: 'img/pineapple.png',
     juice: ['#fff8b6', '#ffcf4f', '#f5a42e'],
+    splashScale: 0.85,
     score: 1,
     size: 0.2,
   },
@@ -30,7 +31,7 @@ export const FRUITS = {
   },
   apple: {
     image: 'img/apple.png',
-    juice: ['#ffdcc0', '#ff7462', '#ea4b47'],
+    juice: ['#f2ffe0', '#89e83e', '#42b525'],
     score: 3,
     size: 0.12, // fraction of screen height
   },
