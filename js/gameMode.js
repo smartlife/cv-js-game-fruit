@@ -71,6 +71,7 @@ export default class GameMode {
     this.spawnBoostExtraFruits = 0;
     this.strawberryIndicators = [];
     this.updateDisplay();
+    this.elapsedMs = 0;
     this.lastTime = performance.now();
     this.loop(this.lastTime);
     debug('GameMode enter');
@@ -304,8 +305,11 @@ export default class GameMode {
   }
 
   loop = async (timestamp) => {
-    const realDt = (timestamp - this.lastTime) / 1000;
-    this.lastTime = timestamp;
+    // Advance every gameplay effect, including juice decay, in unpaused time.
+    const frame = await this.manager.trackFrame(this, timestamp, false);
+    if (!frame) return;
+    const { dt: realDt, hands } = frame;
+    this.elapsedMs += realDt * 1000;
     if (!this.finished) {
       this.advanceSpawning(realDt);
       this.time -= realDt;
@@ -317,9 +321,8 @@ export default class GameMode {
     }
     this.updateStrawberryIndicators();
     const dt = realDt * this.timeSpeed;
-    const hands = await this.pose.update(realDt, false);
     this.fruits.forEach(f => f.update(dt));
-    const now = performance.now();
+    const now = this.elapsedMs;
     this.juiceSplashes = this.juiceSplashes.filter(splash => splash.expires > now);
     this.checkCollisions(hands, now);
 

@@ -25,7 +25,7 @@ The code is written in small modules so that additional modes (for example a sco
 From the project root, run `npx serve` and open the localhost URL it prints. For remote hosting, serve the page over HTTPS so the browser can grant webcam access.
 
 The game scales all visuals according to the height of the video feed. The feed is cropped to a 4:3 ratio and displayed full-screen with black borders if necessary. If you set `USE_STUB` to `true` in `js/config.js`, the game will generate mock hand motion so you can test without a webcam. Enable `DEBUG` for verbose console logging from all modules.
-MediaPipe Pose Landmarker Lite is the default single-player detector. The **Pose detector** menu reloads the page with the selected detector. Open `index.html?detector=movenet` to select MoveNet Lightning directly. The selected runtime loads on demand. MediaPipe loads its package and WASM from jsDelivr and its model from Google Cloud Storage.
+MediaPipe Pose Landmarker Lite is the default single-player detector. The **Pose detector** menu reloads the page with the selected detector. The menu stores the selection under `fruit-slice:detector`. Explicit URL options override this preference for the current visit. Use `?detector=movenet` for MoveNet Lightning, `?detector=thunder` for MoveNet Thunder or `?detector=mediapipe` for MediaPipe Lite. If storage fails, the menu switches via the URL. Unknown preferences fall back to MediaPipe Lite. The selected runtime loads on demand. MediaPipe loads its package and WASM from jsDelivr and its model from Google Cloud Storage.
 
 Edit `js/levelConfig.js` to tweak the game speed, duration, spawn rate or change which fruits appear in each level. The webcam stream and pose detector are kept alive across modes so they only need to initialize once.
 
@@ -64,7 +64,11 @@ confirmation. The same detector controls the start
 button and fruit slicing, separately for each hand. Tune the `SLICE_*` constants
 in `js/config.js` together with `ACTIVE_SPEED_FRACTION`.
 
-Open **Debug ↓** at the bottom left on any screen. Select the detector
+Startup waits for camera playback, model initialization, one inference (including an empty detection), and valid fruit image dimensions. After 15 seconds in any step a reload action appears without cancelling the operation. Errors include recovery guidance. The JSON startup array stores relative times, stage, model and error class within the same 60-second window as frames.
+
+Open **Debug ↓** at the bottom left on any screen. ModeManager keeps sampling and marks paused frames while suppressing sound triggers and gesture actions. Level time, spawning, physics, juice decay, boosts and the Continue delay use active time. Frames spanning menu changes are discarded for gameplay. Closing the panel resets stroke history and resumes with a zero time step.
+
+Select the detector
 before playing, since switching reloads the page and clears the log.
 The default rolling recorder retains 60 seconds in tab memory. **Download JSON**
 prunes expired frames again at click time. Unchecking the log clears it.

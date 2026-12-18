@@ -25,8 +25,10 @@ export default class PoseProcessor {
   }
 
   // A camera frame is one measurement, even when the display refreshes faster.
-  // Reset sampling on mode changes so old strokes cannot carry into a new mode.
+  // Reset sampling on mode changes and Debug resume so old strokes cannot carry into a new mode.
   resetSampling() {
+    this.motion.left.reset();
+    this.motion.right.reset();
     this.bladeTrails = { left: [], right: [] };
     this.lastFrameTime = null;
     this.lastSampleWallMs = null;
@@ -43,8 +45,6 @@ export default class PoseProcessor {
    */
   async init(onVideoReady = null) {
     this.resetSampling();
-    this.motion.left.reset();
-    this.motion.right.reset();
     if (USE_STUB) {
       // use synthetic animation instead of webcam
       this.fakeT = 0;
@@ -197,7 +197,7 @@ export default class PoseProcessor {
    * collision segment; replaying the last stroke would cut unrelated fruit.
    * A stalled feed clears tracking after the normal maximum sample gap.
    */
-  async update(dt, draw = true) {
+  async update(dt, draw = true, blocked = () => false) {
     const updateStartedMs = performance.now();
     const renderDt = dt;
     const frameTime = this.video.currentTime;
@@ -262,9 +262,10 @@ export default class PoseProcessor {
       right: this.motion.right.update(right, dt, this.canvas.height)
     };
 
-    // Trigger once per confirmed swing, never on held video frames.
+    // Keep diagnostics live during Debug, suppressing audible actions.
+    const paused = blocked();
     for (const side of ['left', 'right']) {
-      if (hands[side]?.active && !this.lastHands[side]?.active) {
+      if (!paused && hands[side]?.active && !this.lastHands[side]?.active) {
         sounds.swing(hands[side].speed / this.canvas.height);
       }
     }
@@ -272,7 +273,7 @@ export default class PoseProcessor {
     if (motionDebug.recording) {
       const timestampMs = performance.now();
       motionDebug.append({ timestampMs, dt, renderDt, frameTime, updateStartedMs,
-        source: USE_STUB ? "stub" : poseDetector, keypoints,
+        paused, source: USE_STUB ? "stub" : poseDetector, keypoints,
         missingWrists: ["left", "right"].filter(side => !rawWrists?.[side]),
         viewport: { width: globalThis.innerWidth, height: globalThis.innerHeight },
         processingMs: timestampMs - updateStartedMs,
@@ -294,8 +295,6 @@ export default class PoseProcessor {
 
   stop() {
     this.resetSampling();
-    this.motion.left.reset();
-    this.motion.right.reset();
     if (USE_STUB) return;
     if (this.video && this.video.srcObject) {
       // Only pause playback to keep the shared webcam stream alive

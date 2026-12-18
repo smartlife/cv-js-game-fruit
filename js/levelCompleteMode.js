@@ -29,7 +29,7 @@ export default class LevelCompleteMode {
     this.animationId = null;
     this.lastTime = 0;
     this.buttonReady = false;
-    this.showTimeout = null;
+    this.continueDelay = 0;
     debug('LevelCompleteMode created');
   }
 
@@ -130,17 +130,13 @@ export default class LevelCompleteMode {
     this.continueFruit.style.visibility = 'hidden';
     this.continueText.style.visibility = 'hidden';
     this.buttonReady = false;
+    this.continueDelay = isFinal ? 0 : 2;
     if (isFinal) {
       this.continueFruit.style.display = 'none';
       this.continueText.style.display = 'none';
     } else {
       this.continueFruit.style.display = 'block';
       this.continueText.style.display = 'block';
-      this.showTimeout = setTimeout(() => {
-        this.continueFruit.style.visibility = 'visible';
-        this.continueText.style.visibility = 'visible';
-        this.buttonReady = true;
-      }, 2000);
     }
     this.lastTime = performance.now();
     this.loop(this.lastTime);
@@ -150,7 +146,6 @@ export default class LevelCompleteMode {
   exit = () => {
     this.container.style.display = 'none';
     cancelAnimationFrame(this.animationId);
-    clearTimeout(this.showTimeout);
     this.newFruitBox.style.display = 'none';
     this.continueText.style.visibility = 'hidden';
     this.continueFruit.style.display = 'block';
@@ -170,10 +165,15 @@ export default class LevelCompleteMode {
   };
 
   loop = async (timestamp) => {
-    const dt = (timestamp - this.lastTime) / 1000;
-    this.lastTime = timestamp;
-    const hands = await this.pose.update(dt);
-    this.checkCut(hands);
+    // Wait two seconds of active screen time before enabling Continue.
+    const frame = await this.manager.trackFrame(this, timestamp);
+    if (!frame) return;
+    if (this.continueDelay > 0 && (this.continueDelay -= frame.dt) <= 0) {
+      this.continueFruit.style.visibility = 'visible';
+      this.continueText.style.visibility = 'visible';
+      this.buttonReady = true;
+    }
+    this.checkCut(frame.hands);
     if (this.manager.current === 'complete') {
       this.animationId = requestAnimationFrame(this.loop);
     }

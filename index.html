@@ -93,16 +93,26 @@
       box-sizing: border-box;
     }
     #instruction-text {
-      position: absolute;
-      top: 45%;
-      width: 100%;
-      text-align: center;
-      color: #fff;
-      font-size: 5vh;
-      background: rgba(0, 64, 0, 0.6);
-      padding: 1vh;
-      box-sizing: border-box;
+      position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
+      width: min(92%, 540px); box-sizing: border-box; padding: 24px 18px;
+      text-align: center; color: white; background: #101b1cf2; border-radius: 20px;
+      font: bold clamp(18px, 3.2vh, 28px) system-ui;
     }
+    #loading-detail { display: block; font: 16px/1.45 system-ui; margin-top: 8px; }
+    #retry-start {
+      margin-top: 14px; border: 0; border-radius: 2em; padding: 10px 20px;
+      background: #bcff65; color: #102010; font: bold 16px system-ui; cursor: pointer;
+    }
+    #instruction-text[aria-busy=true]::before {
+      content: ""; display: inline-block; width: 22px; height: 22px;
+      border: 3px solid #ffffff40; border-top-color: #bcff65; border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) {
+      #instruction-text[aria-busy=true]::before { animation: none; }
+    }
+    #pause-status { color: #bcff65; }
     #game-canvas {
       position: absolute;
       top: 0;
@@ -192,21 +202,22 @@
   <details id="motion-debug">
     <summary>Debug ↓</summary>
     <section aria-label="Tracking settings">
-    <label id="pose-settings">
-      Pose detector
-      <select id="pose-detector">
-        <option value="mediapipe">MediaPipe Pose Landmarker Lite</option>
-        <option value="movenet">MoveNet Lightning</option>
-      </select>
-    </label>
+      <strong id="pause-status">Gameplay paused</strong>
+      <label>Pose detector
+        <select id="pose-detector"></select>
+      </label>
       <small>Changing the detector restarts the game and clears the log.</small>
       <label><input id="motion-log" type="checkbox" checked> Log last 60 seconds</label>
-      <small>Keypoints only, in this tab. No video or audio. Turning off clears the log.</small>
+      <small>Keypoints and startup diagnostics stay in this tab. No video or audio. Turning off clears the log.</small>
       <button id="motion-debug-download" type="button">Download JSON</button>
     </section>
   </details>
   <section id="start-screen" class="screen"><div class="video-container"><video id="intro-video" autoplay muted playsinline></video><canvas id="intro-canvas"></canvas></div>
-    <div id="instruction-text" role="status">Enable webcam and show hands — they control the game.</div>
+    <div id="instruction-text">
+      <div id="loading-stage" role="status">Starting camera…</div>
+      <small id="loading-detail"></small>
+      <button id="retry-start" hidden type="button">Try again</button>
+    </div>
     <div id="start-text">Slice the fruit by hand to play</div>
     <img id="start-fruit" alt="Start">
   </section>
@@ -249,23 +260,16 @@
     import { initSoundPanel } from "./js/fruitAudio.js";
     initSoundPanel(document.getElementById("sound-panel"));
     import { initMotionDebugPanel } from './js/motionDebug.js';
-    import { poseDetector } from './js/poseDetector.js';
+    import { initModelPicker } from './js/poseDetector.js';
     import ModeManager from './js/modeManager.js';
     import StartMode from './js/startMode.js';
     import GameMode from './js/gameMode.js';
     import LevelCompleteMode from './js/levelCompleteMode.js';
 
     initMotionDebugPanel();
-    // Reload on selection to start the camera and detector together.
-    const detectorSelect = document.getElementById('pose-detector');
-    detectorSelect.value = poseDetector;
-    detectorSelect.addEventListener('change', () => {
-      const url = new URL(location.href);
-      url.searchParams.set('detector', detectorSelect.value);
-      location.assign(url.href);
-    });
+    initModelPicker(document.getElementById('pose-detector'));
 
-    const manager = new ModeManager();
+    const manager = new ModeManager(document.getElementById('motion-debug'));
     const start = new StartMode(manager);
     const game = new GameMode(manager);
     const complete = new LevelCompleteMode(manager);

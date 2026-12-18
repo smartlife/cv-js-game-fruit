@@ -1,6 +1,8 @@
 import { sounds } from './fruitAudio.js';
 import PoseProcessor from './poseProcessor.js';
-import { DEBUG, debug } from './config.js';
+import { modelName } from './poseDetector.js';
+import { motionDebug } from './motionDebug.js';
+import { debug } from './config.js';
 import { FRUITS, loadFruitAspects } from './fruitConfig.js';
 import { segmentRectIntersect } from './geometry.js';
 
@@ -13,7 +15,10 @@ export default class StartMode {
     this.startFruit = document.getElementById('start-fruit');
     this.startText = document.getElementById('start-text');
     this.instructionText = document.getElementById('instruction-text');
-    this.defaultInstruction = this.instructionText ? this.instructionText.textContent : '';
+    this.stage = document.getElementById('loading-stage');
+    this.detail = document.getElementById('loading-detail');
+    this.retry = document.getElementById('retry-start');
+    this.retry.onclick = () => location.reload();
     // Use the image of the basic fruit for the start button. Dimensions are set
     // once the fruit images have loaded and their aspect ratios are known.
     this.startFruit.src = FRUITS.basic.image;
@@ -23,37 +28,67 @@ export default class StartMode {
     debug('StartMode created');
   }
 
-  // Enter initializes the webcam and pose detector. While they load we
-  // display a message telling the player to enable their webcam.
-  // The fruit and start text stay hidden so the user doesn't see the
-  // oversized fruit before its aspect ratio is known. Once everything
-  // is ready we hide the instruction text, size the fruit correctly and
-  // reveal the start message.
+  // Report real milestones rather than guessing a download percentage. A
+  // slow permission prompt remains valid even after the retry button appears.
+  showStage(stage, title, hint) {
+    clearTimeout(this.slowTimer);
+    this.stage.textContent = title;
+    this.detail.textContent = hint;
+    this.retry.hidden = true;
+    this.slowTimer = setTimeout(() => {
+      this.detail.textContent = hint + ' Still waiting. You can keep waiting or retry.';
+      this.retry.hidden = false;
+    }, 15000);
+    this.currentStage = stage;
+    motionDebug.markStartup(stage, modelName);
+  }
+
+  // Check the first inference before enabling gestures. No visible player is
+  // a successful inference too. Reloading on retry discards partial runtimes.
   async enter() {
     this.container.style.display = 'block';
     this.startFruit.style.visibility = 'hidden';
-    if (this.startText) this.startText.style.visibility = 'hidden';
-    if (this.instructionText) {
-      this.instructionText.style.visibility = 'visible';
-      this.instructionText.textContent = this.defaultInstruction;
-    }
-
-    // Update the instructions once the webcam stream is active but
-    // before the pose model loads so players see a loading message.
-    const onReady = () => {
-      if (this.instructionText) this.instructionText.textContent = 'loading...';
-    };
-
+    this.startText.style.visibility = 'hidden';
+    this.instructionText.style.visibility = 'visible';
+    this.instructionText.setAttribute('aria-busy', 'true');
+    this.showStage('camera', 'Starting camera…', 'Allow camera access when your browser asks.');
+    const images = loadFruitAspects();
     try {
-      await Promise.all([this.pose.init(onReady), loadFruitAspects()]);
-    } catch (error) {
-      console.error('Could not initialize tracking:', error);
-      if (this.instructionText) {
-        this.instructionText.textContent =
-          'Could not start tracking. Check camera access or try another pose detector.';
+      await this.pose.init(() => this.showStage('model', 'Loading ' + modelName + '…',
+        'The first download can take a little longer.'));
+      this.showStage('inference', 'Checking the first frame…', modelName);
+      // Let the browser paint the status before synchronous model warm-up.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      await this.pose.update(0, false, () => !!this.manager.panel?.open);
+      this.showStage('images', 'Preparing fruit…', 'Checking game images.');
+      await images;
+      if (Object.values(FRUITS).some(f => !Number.isFinite(f.aspect) ||
+          (f.sliceAll && !Number.isFinite(f.sliceAll.piecesAspect)))) {
+        throw new Error('Missing fruit image');
       }
+    } catch (error) {
+      const stage = this.currentStage;
+      console.error('Startup failed', stage, modelName, error);
+      motionDebug.markStartup(stage, modelName, error.name || 'Error');
+      const cameraHint = {
+        NotAllowedError: 'Allow camera access in your browser settings and try again.',
+        NotFoundError: 'Connect a camera and try again.',
+        NotReadableError: 'Close other apps using your camera and try again.',
+      };
+      const messages = {
+        camera: ['Camera unavailable', cameraHint[error.name] || 'Check camera access and use HTTPS or localhost.'],
+        model: ['Could not load ' + modelName, 'Check your connection or choose another detector in Debug.'],
+        inference: ['Could not process the first frame', 'Try another detector in Debug or restart.'],
+        images: ['Could not load game images', 'Check your connection and try again.'],
+      };
+      [this.stage.textContent, this.detail.textContent] = messages[stage];
+      this.retry.hidden = false;
       return;
+    } finally {
+      clearTimeout(this.slowTimer);
+      this.instructionText.setAttribute('aria-busy', 'false');
     }
+    motionDebug.markStartup('ready', modelName);
 
     const h = FRUITS.basic.size * 100;
     this.startFruit.style.height = `${h}vh`;
@@ -71,7 +106,6 @@ export default class StartMode {
     this.container.style.display = 'none';
     cancelAnimationFrame(this.animationId);
     this.pose.stop();
-    if (this.instructionText) this.instructionText.textContent = this.defaultInstruction;
     debug('StartMode exit');
   };
 
@@ -83,10 +117,9 @@ export default class StartMode {
   };
 
   loop = async (timestamp) => {
-    const realDt = (timestamp - this.lastTime) / 1000;
-    this.lastTime = timestamp;
-    const hands = await this.pose.update(realDt);
-    this.checkStartCut(hands);
+    const frame = await this.manager.trackFrame(this, timestamp);
+    if (!frame) return;
+    this.checkStartCut(frame.hands);
     if (this.manager.current === 'start') {
       this.animationId = requestAnimationFrame(this.loop);
     }
