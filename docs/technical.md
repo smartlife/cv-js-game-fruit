@@ -178,3 +178,4 @@ Each fruit's `juice` palette sets the highlight, body and edge colors. Apple use
 The renderer blends two matching cubic outlines once per cut and caches the
 outline and lower rim on the splash. The three droplets spread slightly as
 the patch expands. Adjust OPACITY in js/juiceSplash.js for the entire effect.
+Each cut samples a shape blend from 15% to 50%. Wrist speed controls forward stretch up to three screen heights per second. The three droplets vary independently in size, angle and travel.

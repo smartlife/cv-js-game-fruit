@@ -44,41 +44,57 @@ export function createJuiceSplash(fruit, hand, config, height, timeSpeed, now) {
   const vx = (0.76 * (hand.vx || 0) + 0.42 * (fruit.vx || 0) * timeSpeed) / height;
   const vy = (0.76 * (hand.vy || 0) + 0.42 * (fruit.vy || 0) * timeSpeed) / height;
   const impact = Math.hypot(vx, vy);
-  const angle = impact > 0.01
-    ? Math.atan2(vy, vx)
-    : Math.atan2(hand.y - hand.prevY, hand.x - hand.prevX);
+  // The hand sets direction even when the fruit travels against the cut.
+  const speed = Math.hypot(hand.vx || 0, hand.vy || 0) / height;
+  const dx = (hand.x ?? 0) - (hand.prevX ?? 0);
+  const dy = (hand.y ?? 0) - (hand.prevY ?? 0);
+  const angle = speed > 0.01 ? Math.atan2(hand.vy || 0, hand.vx || 0)
+    : dx || dy ? Math.atan2(dy, dx) : Math.atan2(vy, vx);
+  const reach = Math.min(1, speed / 3);
   const strength = Math.min(1.75, 0.67 + impact * 0.22);
   const drift = Math.min(0.1, impact * 0.021);
   const radius = 0.084 * (config.splashScale ?? 1) * (config.size / 0.15) * strength * (0.9 + Math.random() * 0.22);
-  const mix = Math.random();
-  const ovals = [[-77,-72], [75,72], [124,-38]].map(([x,y], i) => ({
-    x: x + Math.random() * 12, y: y + Math.random() * 14 - 7,
-    size: (i === 1 ? 12 : 8) + Math.random() * 5,
-  }));
+  const mix = (15 + Math.floor(Math.random() * 36)) / 100;
+  // Two forward beads and one trailing bead occupy separate sectors.
+  // Sample once per cut so droplets never jitter during the fade.
+  const side = Math.random() < 0.5 ? -1 : 1;
+  const ovals = [0.22, -0.88, 2.48].map((base, i) => {
+    const direction = side * (base + (Math.random() - 0.5) * 0.64);
+    const distance = 1.12 + Math.random() * 0.22 + (i === 0 ? 0.12 : 0);
+    return {
+      x: 100 * distance * Math.cos(direction),
+      y: 84 * distance * Math.sin(direction),
+      size: 6 + Math.random() * 8,
+      travel: 0.06 + Math.random() * 0.11 + (i === 0 ? reach * 0.14 : 0),
+    };
+  });
   return {
     x: fruit.x / height + Math.cos(angle) * drift,
     y: fruit.y / height + Math.sin(angle) * drift,
     angle, radius, mix, ovals, palette: config.juice,
-    stretch: 1.05 + strength * 0.26 - mix * 0.18,
+    stretch: 1.04 + reach * 0.53 + Math.random() * 0.08,
     start: now, expires: now + LIFE * 1000,
   };
 }
 
 // One translucent fill, a darker lower lip and a curved glint keep the
 // camera visible. The outline stays fixed throughout the 1.8 second fade.
-export function drawJuiceSplash(ctx, splash, height, now) {
+export function drawJuiceSplash(ctx, splash, height, now, opacity = OPACITY) {
   const { x, y, radius, angle, stretch, mix, ovals, palette, start, expires } = splash;
   if (now >= expires) return;
   const age = Math.max(0, (now - start) / 1000);
   const tail = (Math.exp(-2.7 * age / LIFE) - TAIL_END) / (1 - TAIL_END);
-  const alpha = OPACITY * (0.45 * Math.exp(-12 * age) + 0.55 * tail);
+  const alpha = opacity * (0.45 * Math.exp(-12 * age) + 0.55 * tail);
   const bloom = 1 - 0.42 * Math.exp(-age * 42);
   const scale = height * radius * bloom / 100;
   const { shape, rim } = splash.paths ??= outline(mix);
   ctx.save();
   ctx.translate(x * height, y * height);
   ctx.rotate(angle);
-  ctx.scale(scale * stretch, scale);
+  // Grow forward along local X while keeping the back edge anchored.
+  const extension = (stretch - 1) * (1 - Math.exp(-age * 28));
+  ctx.translate(scale * extension * 75, 0);
+  ctx.scale(scale * (1 + extension), scale);
   ctx.save();
   ctx.clip(shape);
   const fill = ctx.createLinearGradient(0, -85, 0, 65);
@@ -105,9 +121,10 @@ export function drawJuiceSplash(ctx, splash, height, now) {
   ctx.fillStyle = '#fffcec';
   ctx.fill();
   ctx.restore();
-  const spread = 1 + 0.12 * (1 - Math.exp(-age * 18));
+  const flight = 1 - Math.exp(-age * 18);
   for (const bead of ovals) {
     ctx.save();
+    const spread = 1 + bead.travel * flight;
     ctx.translate(bead.x * spread, bead.y * spread);
     ctx.rotate(Math.atan2(bead.y, bead.x));
     ctx.scale(bead.size * (1 + mix * 0.4), bead.size);

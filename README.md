@@ -24,7 +24,7 @@ the camera feed and behind the fruits. The fruit's configured height scales the
 whole splash. The hand and fruit velocities determine its direction and impact,
 with fruit velocity adjusted for the level's movement speed.
 
-Splash shapes range from a transparent puddle to a rounded splat with three
+Splashes stretch along your swipe. Faster cuts pull the juice farther, with three
 small droplets. Each splash fades over 1.8 seconds of play. Only direct cuts of fruit create a stain. Robot hits and pomegranate
 fragments have no juice. The effect clears between rounds.
 
