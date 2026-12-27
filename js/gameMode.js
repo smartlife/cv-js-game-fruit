@@ -270,7 +270,7 @@ export default class GameMode {
           this.score += f.score;
           const cfg = FRUITS[f.type];
           // A direct hit plays once. Indirect pomegranate clears stay silent.
-          if (f.type !== 'robot') sounds.cut(cfg?.size ?? .075);
+          if (f.type !== 'robot') sounds.cut(cfg?.size ?? .075, f.type === 'piece' ? 'blueberry' : f.type);
           if (cfg?.spawnBoost) this.handleSpawnBoost(f);
           if (cfg?.juice && this.canvas.height > 0) {
             this.juiceSplashes.push(createJuiceSplash(f, h, cfg, this.canvas.height,

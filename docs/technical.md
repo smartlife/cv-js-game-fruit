@@ -166,7 +166,9 @@ cached sounds from `js/fruitAudio.js`. Robots and indirect clears are silent.
 Pomegranate pieces use size 0.075. Repeated cuts vary slightly in pitch
 and duration, with a shared compressor for combos.
 
-The reference watermelon uses 52% air, 95% wet friction, 134% fibre crackle,
+Each fruit preloads its own compact 48 kHz WAV from audio/cut-<type>.wav. Pomegranate fragments use blueberry. While loading or on failure the following synthesis serves as a fallback.
+
+The fallback watermelon uses 52% air, 95% wet friction, 134% fibre crackle,
 148% body and 305 ms. Screen-relative size smoothly scales duration from
 175 to 370 ms, lowering the resonances and increasing crackle and body
 as fruit gets larger. Sound is optional and does not consume gameplay RNG.
@@ -180,6 +182,6 @@ outline and lower rim on the splash. The three droplets spread slightly as
 the patch expands. Adjust OPACITY in js/juiceSplash.js for the entire effect.
 Each cut samples a shape blend from 15% to 50%. Wrist speed controls forward stretch up to three screen heights per second. The three droplets vary independently in size, angle and travel.
 
-The cut uses a generated skin snap embedded in js/juicyCut.js and a seeded,
+The fallback cut uses a generated skin snap embedded in js/juicyCut.js and a seeded,
 low-pass filtered friction tail. Tear scales the attack and body controls the
 lower part of the decay. Pitch and duration still depend on fruit size.

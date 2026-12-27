@@ -26,8 +26,8 @@ export function renderCut(size, seed = 422) {
 class FruitAudio {
   cuts = new Map();
 
-  // Prepare all configured sizes on the first sound attempt. A missing WAV
-  // should only silence the swing, leaving synthesized cuts available.
+  // Use the size-based fallback until each fruit's own WAV is decoded.
+  // Loading independently keeps one failed request from muting other hits.
   enable() {
     if (!this.ctx) {
       const ctx = (this.ctx = new AudioContext());
@@ -38,6 +38,14 @@ class FruitAudio {
         const buffer = ctx.createBuffer(1, samples.length, R);
         buffer.copyToChannel(samples, 0);
         this.cuts.set(size, buffer);
+      }
+      for (const [type, cfg] of Object.entries(FRUITS)) {
+        if (!cfg.juice) continue;
+        fetch(new URL(`../audio/cut-${type}.wav`, import.meta.url))
+          .then(response => response.arrayBuffer())
+          .then(bytes => ctx.decodeAudioData(bytes))
+          .then(buffer => this.cuts.set(type, buffer))
+          .catch(error => console.warn('Using fallback cut', type, error));
       }
       fetch(new URL('../audio/air-whip.wav', import.meta.url))
         .then((response) => response.arrayBuffer())
@@ -64,9 +72,9 @@ class FruitAudio {
   }
 
   // Subtle variation avoids identical repeats without changing spawn randomness.
-  cut(size) {
+  cut(size, type) {
     this.sequence = ((this.sequence ?? -1) + 1) % 5;
-    this.play(this.cuts.get(size), [1, 0.976, 1.035, 0.958, 1.015][this.sequence], 0.51);
+    this.play(this.cuts.get(type) ?? this.cuts.get(size), [1, 0.976, 1.035, 0.958, 1.015][this.sequence], 0.51);
   }
 
   // Faster gestures compress the original air recording.
