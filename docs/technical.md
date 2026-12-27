@@ -53,12 +53,12 @@ it has the highest score; retained runs rank by descending score, with the newes
 run first on ties. If storage is blocked or full, results remain in memory for
 the session and the completion screen shows a notice.
 
-Slicing requires at least three consecutive fast movements, at least 35 ms of
+The direct launch requires at least three consecutive fast movements, at least 35 ms of
 motion and travel of 2.5% of the video height. Neighbouring steps may turn by up
 to about 80 degrees, and net displacement must be at least 65% of travelled distance
 in the trailing confirmation window, allowing smooth arcs while rejecting
 back-and-forth jitter. Activation requires 90% of video height per second; confirmed strokes can
-continue above 68% per second and tolerate two consecutive slow camera samples. The third ends the stroke. Display repeats do not count.
+continue above 55% per second and tolerate two consecutive slow camera samples. The third ends the stroke. Display repeats do not count.
 Longer stops, reversals, missing wrists, and sample gaps over 150 ms reset
 confirmation. The same detector controls the start
 button and fruit slicing, separately for each hand. Tune the `SLICE_*` constants
@@ -187,3 +187,12 @@ low-pass filtered friction tail. Tear scales the attack and body controls the
 lower part of the decay. Pitch and duration still depend on fruit size.
 
 The softer second set uses the mandarin as its base. Apple and pear add crisp apple, pineapple adds a delayed fibre layer, and watermelon and pomegranate use filtered watermelon crunch. Berries use short quieter citrus segments.
+
+## Uneven swipe timing
+
+For uneven camera measurements a second launch path checks net displacement
+over the shortest trailing window spanning 65 ms and at least three steps.
+It requires net speed above 0.98 video heights/s, at least 80% straightness,
+three forward steps above 0.9 heights/s and a current forward movement
+above 0.4 heights/s. Diagnostics report windowSpeed and rescued. Three slow
+samples drop pending evidence. Tracking loss and jumps clear both paths.

@@ -113,3 +113,24 @@ test('two slow camera samples bridge a swipe, three require a fresh launch', () 
     assert.equal(step(1.3), true);
   }
 });
+
+test('uneven fast swipes can launch across dips without accepting a slow drift', () => {
+  const motion = new SliceMotion();
+  let x = 0;
+  const step = dx => motion.update(point(x += dx), 1 / 90, 1000).active;
+  step(0);
+  for (const dx of [20, 2, 20, 2, 20]) assert.equal(step(dx), false);
+  assert.equal(step(5), true);
+  assert.equal(motion.diagnostics.rescued, true);
+  for (const dx of [8, 0, 1, 14]) assert.equal(step(dx), true);
+  for (const dx of [0, 0, 0]) step(dx);
+  for (let i = 0; i < 30; i++) assert.equal(step(i % 2 ? 11 : 1), false);
+});
+
+test('a stop or tracking loss clears the alternate launch window', () => {
+  for (const stop of [[null], [point(64), point(64), point(64)]]) {
+    const hands = run([0, 20, 22, 42, 44, 64].map(x => point(x))
+      .concat(stop, point(69)), 1 / 90);
+    assert.equal(hands.at(-1).active, false);
+  }
+});
