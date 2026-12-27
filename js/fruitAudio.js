@@ -1,3 +1,4 @@
+import { juicyCut } from './juicyCut.js';
 import { FRUITS } from './fruitConfig.js';
 const R = 48000;
 
@@ -15,64 +16,9 @@ export function cutProfile(size) {
   };
 }
 
-// Generate a reusable mono buffer outside the collision loop. The seeded
-// noise keeps size comparisons repeatable and independent of gameplay RNG.
+// Prepare one size-specific effect per fruit before gameplay.
 export function renderCut(size, seed = 422) {
-  const { duration, pitch, air, wet, tear, body } = cutProfile(size);
-  const B = new Float32Array(duration * 48);
-  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-  const noise = () => 2 * rand() - 1;
-  // State-variable bandpass driven only by turbulent noise.
-  function band() {
-    let u = 0,
-      v = 0;
-    return (x, f, q) => {
-      let k = Math.tan((Math.PI * f * pitch) / R),
-        b = (u + k * (x - v)) / (1 + k * (k + 1 / q)),
-        l = v + k * b;
-      u = 2 * b - u;
-      v = 2 * l - v;
-      return b / Math.sqrt(q * k);
-    };
-  }
-  let wind = band(),
-    edge = band(),
-    flesh = band(),
-    drag = band(),
-    flutter = 0;
-  const bell = (x, w) => Math.exp(-0.5 * (x / w) ** 2);
-  for (let i = 0; i < B.length; i++) {
-    let t = i / B.length,
-      n = noise();
-    flutter += 0.008 * (noise() - flutter);
-    let sweep = bell(t - 0.32, t < 0.32 ? 0.144 : 0.215),
-      flow = bell(t - 0.45, 0.18);
-    let f = (440 + 1820 * bell(t - 0.235, t < 0.235 ? 0.13 : 0.21)) * (1 + 0.52 * flutter);
-    B[i] =
-      air * sweep * (0.32 * wind(n, f, 2.15) + 0.092 * edge(n, f * 2.42, 1.15)) +
-      body * flow * 0.22 * flesh(noise(), 285 + 260 * sweep, 1.1) +
-      wet * flow * (0.19 + flutter) * drag(noise(), 800 + 520 * flow + 900 * flutter, 1.4);
-  }
-  // Overlapping wet friction and short, clustered fibre breaks.
-  for (let j = 0; j < Math.round(duration * 0.72); j++) {
-    let dry = j % 5 < 2,
-      at = dry ? [0.345, 0.405, 0.54, 0.625][j % 4] + noise() * 0.032 : 0.16 + 0.66 * rand();
-    let start = Math.floor(at * B.length),
-      seconds = dry ? 0.0016 + 0.006 * rand() : 0.005 + 0.018 * rand();
-    let freq = dry ? 1400 + 3900 * rand() : 330 + 1550 * rand(),
-      filter = band();
-    let gain = (dry ? tear * 0.46 : wet * 0.275) * (0.23 + 0.77 * rand()) * bell(at - 0.45, 0.21);
-    for (let i = start; i < B.length && i < start + seconds * R * 4; i++) {
-      let t = (i - start) / (R * seconds);
-      B[i] +=
-        gain *
-        (1 - Math.exp(-t * (dry ? 13 : 4))) *
-        Math.exp(-t) *
-        filter(noise(), freq * (0.52 + 0.92 * Math.exp(-1.6 * t)), dry ? 1.15 : 2.9);
-    }
-  }
-  // Soft saturation keeps overlapping fibres full without hard clipping.
-  return B.map((x, i) => Math.tanh(x * 1.22) * Math.min(1, i / 540, (B.length - i - 1) / 1250));
+  return juicyCut(cutProfile(size), seed);
 }
 
 // Share one output across level changes. The browser may suspend audio until

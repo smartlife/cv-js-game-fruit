@@ -34,3 +34,14 @@ test('two hands play one cut per fruit and no fruit sound for robots', t => {
   mode.checkCollisions({left: hand, right: hand});
   assert.deepEqual(cuts, [.05, .15, .2]);
 });
+
+test('skin snap leads the friction tail at every fruit size', () => {
+  for (const size of [.05, .08, .12, .15, .2]) {
+    const samples = renderCut(size);
+    const peak = part => Math.max(...part.map(Math.abs));
+    const attack = peak(samples.slice(0, 480));
+    const middle = peak(samples.slice(samples.length / 3, samples.length / 2));
+    assert.ok(attack > middle && middle > .01);
+    assert.ok(peak(samples.slice(-480)) < middle);
+  }
+});
