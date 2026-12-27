@@ -3,7 +3,7 @@ import PoseProcessor from '../js/poseProcessor.js';
 export const DEFAULTS = {
   duration: 30, seed: 42, cameraFps: 30, displayFps: 120,
   height: 480, noiseStd: 1.5, noiseCorrelation: 0.6,
-  jumpRate: 0, jumpSize: 0.6, speed: 0.6, ellipsePeriod: 3
+  jumpRate: 0, jumpSize: 0.6, speed: 1.1, ellipsePeriod: 1.15
 };
 
 /** Seeded Gaussian AR(1) jitter has a stationary standard deviation in pixels
@@ -34,7 +34,7 @@ export function generateMotion(kind, options = {}) {
     ny = ny * o.noiseCorrelation + gaussian() * innovation;
     let x = o.height * 2 / 3, y = o.height / 2;
     if (kind === 'line' || kind === 'slow') {
-      const span = o.height * 0.75;
+      const span = o.height * 1.15;
       const travel = t * o.height * (kind === 'slow' ? 0.05 : o.speed);
       const phase = travel % (2 * span);
       x += (phase < span ? phase : 2 * span - phase) - span / 2;

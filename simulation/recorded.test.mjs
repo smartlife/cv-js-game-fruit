@@ -28,10 +28,10 @@ test('120Hz display repeats do not reset a stroke from a 30Hz camera', async t =
   };
   for (let frame = 0; frame < 12; frame++) {
     pose.video.currentTime = frame / 30;
-    x += 10;
+    x += 18;
     const hand = (await pose.update(1 / 120, false)).right;
     assert.equal(hand.active, frame >= 3);
-    if (frame) assert.ok(Math.abs(hand.speed - 300) < 0.001);
+    if (frame) assert.ok(Math.abs(hand.speed - 540) < 0.001);
     for (let repeat = 0; repeat < 3; repeat++) {
       const held = (await pose.update(1 / 120, false)).right;
       assert.equal(held.active, hand.active);
@@ -44,7 +44,7 @@ test('120Hz display repeats do not reset a stroke from a 30Hz camera', async t =
   assert.equal((await pose.update(1 / 120, false)).right, null);
 });
 
-test('recorded sweeps activate but final stationary section stays inactive', async t => {
+for (const rate of [1, 2]) test('recorded sweep and quiet tail at ' + rate + 'x', async t => {
   const fixture = JSON.parse(fs.readFileSync(new URL('../tests/fixtures/motion-camera-repeats.json', import.meta.url)));
   const pose = processor(t);
   let current;
@@ -55,7 +55,7 @@ test('recorded sweeps activate but final stationary section stays inactive', asy
   let oldActive = 0;
   for (const sample of fixture.samples) {
     current = sample;
-    pose.video.currentTime = sample.videoTime;
+    pose.video.currentTime = sample.videoTime / rate;
     const hands = await pose.update(sample.dt, false);
     for (const side of ['left', 'right']) oldActive += old[side].update(sample[side], sample.dt, 480)?.active ? 1 : 0;
     if (sample.t >= 1 && sample.t < 6) { sweepTotal++; sweepActive += hands.right?.active ? 1 : 0; }
@@ -65,7 +65,7 @@ test('recorded sweeps activate but final stationary section stays inactive', asy
     }
   }
   assert.equal(oldActive, 0, 'original per-display sampling reproduces the reported white indicator');
-  assert.ok(sweepActive / sweepTotal > 0.6, `${sweepActive}/${sweepTotal} sweep frames active`);
+  assert.ok(sweepActive / sweepTotal > (rate === 1 ? 0.25 : 0.6), `${sweepActive}/${sweepTotal} sweep frames active`);
   assert.equal(quietActive, 0, `${quietTotal} quiet frames must remain white`);
 });
 

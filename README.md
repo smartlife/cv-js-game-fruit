@@ -6,7 +6,7 @@ Swipe your hand in front of your webcam to slice flying fruit and score points b
 
 1. Open the game in a modern browser and allow webcam access when prompted.
 2. Keep your hands in view. Swipe either hand quickly across the start fruit on the mirrored camera feed to begin.
-3. Swipe through flying fruit to score points before the timer runs out. The results screen shows your score and rank among your recent runs for that level.
+3. Use quick, deliberate swipes through flying fruit to score points before the timer runs out. The results screen shows your score and rank among your recent runs for that level.
 4. When the continue fruit appears, slice it to start the next level.
 
 ## Startup and Debug

@@ -2,13 +2,13 @@ import {
   ACTIVE_SPEED_FRACTION, SLICE_MIN_STEPS, SLICE_MIN_STEP_FRACTION,
   SLICE_MIN_TRAVEL_FRACTION, SLICE_MIN_DURATION, SLICE_MAX_SAMPLE_GAP,
   SLICE_MIN_DIRECTION_COSINE, SLICE_MIN_STRAIGHTNESS,
-  SLICE_CONTINUE_SPEED_FRACTION, SLICE_PAUSE_GRACE, SLICE_MAX_STEP_FRACTION
+  SLICE_CONTINUE_SPEED_FRACTION, SLICE_GRACE_FRAMES, SLICE_MAX_STEP_FRACTION
 } from './config.js';
 
 /**
  * Confirm several coherent samples before slicing, allowing arcs but rejecting
  * alternating jitter. After confirmation use a lower speed threshold and allow
- * 80 ms of stalled estimates, so a broad stroke does not flicker on every slow
+ * two slow camera samples, so a broad stroke does not flicker on every slow
  * frame. Reversals, tracking loss and invalid sample gaps reset immediately.
  * Large single-frame relocations reset the baseline without sweeping a slice.
  * Retain a trailing window with enough time and travel to confirm the stroke.
@@ -23,7 +23,7 @@ export default class SliceMotion {
     this.previous = null;
     this.steps = [];
     this.active = false;
-    this.pauseDuration = 0;
+    this.slowFrames = 0;
   }
 
   update(point, dt, height) {
@@ -53,7 +53,7 @@ export default class SliceMotion {
     let directionReset = false;
     const speedThreshold = this.active ? SLICE_CONTINUE_SPEED_FRACTION : ACTIVE_SPEED_FRACTION;
     if (speed > height * speedThreshold && distance >= height * SLICE_MIN_STEP_FRACTION) {
-      this.pauseDuration = 0;
+      this.slowFrames = 0;
       const last = this.steps.at(-1);
       directionCosine = last ? (dx * last.dx + dy * last.dy) / (distance * last.distance) : null;
       if (last && directionCosine < SLICE_MIN_DIRECTION_COSINE) {
@@ -61,7 +61,10 @@ export default class SliceMotion {
         this.steps = [];
         this.active = false;
       }
-      this.steps.push({ dx, dy, distance, dt });
+      // A reversal must clear the higher launch threshold again.
+      if (!directionReset || speed > height * ACTIVE_SPEED_FRACTION) {
+        this.steps.push({ dx, dy, distance, dt });
+      }
       // Retain enough samples to confirm strokes at high frame rates as well.
       while (this.steps.length > SLICE_MIN_STEPS &&
         this.steps.slice(1).reduce((sum, step) => sum + step.dt, 0) >= SLICE_MIN_DURATION &&
@@ -76,8 +79,8 @@ export default class SliceMotion {
         travel >= height * SLICE_MIN_TRAVEL_FRACTION &&
         Math.hypot(netX, netY) / travel >= SLICE_MIN_STRAIGHTNESS;
     } else {
-      this.pauseDuration += validInterval ? dt : SLICE_PAUSE_GRACE;
-      active = this.active && this.pauseDuration < SLICE_PAUSE_GRACE;
+      this.slowFrames = this.active ? this.slowFrames + 1 : 0;
+      active = this.active && this.slowFrames <= SLICE_GRACE_FRAMES;
       if (!active) this.steps = [];
     }
     // Capture all gates without changing the activation decision, so recorded
@@ -97,7 +100,7 @@ export default class SliceMotion {
     this.diagnostics = { wasActive, active, dx, dy, distance, speed,
       normalizedSpeed: speed / height, speedThresholdPx: height * speedThreshold,
       directionCosine, directionReset, steps: this.steps.length, travel, duration,
-      straightness, pauseDuration: this.pauseDuration, gates,
+      straightness, slowFrames: this.slowFrames, gates,
       reasons: [...Object.entries(gates).filter(([, passed]) => !passed).map(([name]) => name),
         ...(directionReset ? ['direction-reset'] : []),
         ...(active ? [gates.speed && gates.stepDistance ? 'confirmed' : 'pause-grace'] : [])] };

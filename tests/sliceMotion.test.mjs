@@ -51,7 +51,7 @@ test('lost tracking, invalid timing and pauses cannot bridge a stroke', () => {
 test('thresholds scale with resolution and require sustained motion at high FPS', () => {
   for (const height of [480, 720, 1080]) {
     for (const fps of [30, 60, 120]) {
-      const points = Array.from({ length: 20 }, (_, i) => point(i * height * 0.6 / fps));
+      const points = Array.from({ length: 20 }, (_, i) => point(i * height * 1.1 / fps));
       const hands = run(points, 1 / fps, height);
       assert.ok(hands.slice(0, 3).every(h => !h.active));
       assert.equal(hands.at(-1).active, true);
@@ -87,18 +87,29 @@ test('PoseProcessor applies confirmation independently to both hands', async (t)
 });
 
 
-test('broad moderate strokes stay active despite speed dips and stalled estimates', () => {
-  const xs = [0, 12, 24, 36];
-  for (let i = 0; i < 12; i++) xs.push(xs.at(-1) + (i % 3 === 0 ? 0 : 6));
-  assert.ok(run(xs.map(x => point(x))).slice(3).every(h => h.active));
-  const stopped = run([0, 12, 24, 36, ...Array(12).fill(36)].map(x => point(x)));
-  assert.equal(stopped.at(-1).active, false);
-});
 
-test('moderate wide arcs work across tracking rates', () => {
+test('fast wide arcs work across tracking rates', () => {
   for (const fps of [20, 30, 60, 120]) {
     const points = Array.from({ length: fps }, (_, i) => point(
-      300 * Math.cos(i / fps * 1.2), 300 * Math.sin(i / fps * 1.2)));
+      300 * Math.cos(i / fps * 3.5), 300 * Math.sin(i / fps * 3.5)));
     assert.ok(run(points, 1 / fps).slice(Math.ceil(fps * 0.15)).every(h => h.active));
+  }
+});
+
+test('two slow camera samples bridge a swipe, three require a fresh launch', () => {
+  for (const fps of [20, 30, 60, 120]) {
+    const motion = new SliceMotion();
+    let x = 0;
+    const step = speed => motion.update(point(x += 1000 * speed / fps), 1 / fps, 1000).active;
+    step(0);
+    for (let i = 0; i < 20; i++) assert.equal(step(.8), false);
+    for (let i = 0; i < 6; i++) step(1.3);
+    for (const speed of [0, -.15, 1.4, .2, 0, 1.2, .3, .3]) assert.equal(step(speed), true);
+    assert.equal(step(.3), false);
+    for (let i = 0; i < 10; i++) assert.equal(step(.8), false);
+    assert.equal(step(1.3), false);
+    assert.equal(step(1.3), false);
+    for (let i = 0; i < 5; i++) step(1.3);
+    assert.equal(step(1.3), true);
   }
 });

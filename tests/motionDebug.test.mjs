@@ -17,7 +17,7 @@ test('capture includes empty detections and clearing is immediate on opt-out', (
   log.append({timestampMs: 20, keypoints: [{score: 0.01}]});
   const data = JSON.parse(log.export(30));
   assert.deepEqual(data.frames.map(f => f.keypoints), [[], [{score: 0.01}]]);
-  assert.equal(data.settings.ACTIVE_SPEED_FRACTION, 0.25);
+  assert.equal(data.settings.ACTIVE_SPEED_FRACTION, 0.9);
   log.setRecording(false);
   log.append({timestampMs: 40});
   assert.equal(log.frames.length, 0);

@@ -57,8 +57,8 @@ Slicing requires at least three consecutive fast movements, at least 35 ms of
 motion and travel of 2.5% of the video height. Neighbouring steps may turn by up
 to about 80 degrees, and net displacement must be at least 65% of travelled distance
 in the trailing confirmation window, allowing smooth arcs while rejecting
-back-and-forth jitter. Activation requires 25% of video height per second; confirmed strokes can
-continue at 12% per second and tolerate stalled estimates for up to 80 ms.
+back-and-forth jitter. Activation requires 90% of video height per second; confirmed strokes can
+continue above 68% per second and tolerate two consecutive slow camera samples. The third ends the stroke. Display repeats do not count.
 Longer stops, reversals, missing wrists, and sample gaps over 150 ms reset
 confirmation. The same detector controls the start
 button and fruit slicing, separately for each hand. Tune the `SLICE_*` constants
@@ -117,8 +117,8 @@ Noise parameters are explicit and reproducible:
 | `--camera-fps` | 30 | New wrist measurements per second |
 | `--display-fps` | 120 | Display updates per second, including repeated measurements |
 | `--height` | 480 | Video height in pixels; noise remains in pixels when height changes |
-| `--speed` | 0.6 | Straight-line speed in video heights per second |
-| `--ellipse-period` | 3 | Seconds per ellipse; radii are 0.38 and 0.18 video heights |
+| `--speed` | 1.1 | Straight-line speed in video heights per second across a span of 1.15 heights |
+| `--ellipse-period` | 1.15 | Seconds per ellipse; radii are 0.38 and 0.18 video heights |
 | `--jump-rate` | 0 | Mean single-camera-frame recognition jumps per second |
 | `--jump-size` | 0.6 | Jump distance in video heights, in a random direction |
 | `--output` | none | Save parameters, metrics and complete coordinate/activation timeline as JSON |
