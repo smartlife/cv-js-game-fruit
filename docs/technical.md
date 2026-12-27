@@ -185,3 +185,5 @@ Each cut samples a shape blend from 15% to 50%. Wrist speed controls forward str
 The fallback cut uses a generated skin snap embedded in js/juicyCut.js and a seeded,
 low-pass filtered friction tail. Tear scales the attack and body controls the
 lower part of the decay. Pitch and duration still depend on fruit size.
+
+The softer second set uses the mandarin as its base. Apple and pear add crisp apple, pineapple adds a delayed fibre layer, and watermelon and pomegranate use filtered watermelon crunch. Berries use short quieter citrus segments.

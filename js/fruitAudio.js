@@ -41,7 +41,7 @@ class FruitAudio {
       }
       for (const [type, cfg] of Object.entries(FRUITS)) {
         if (!cfg.juice) continue;
-        fetch(new URL(`../audio/cut-${type}.wav`, import.meta.url))
+        fetch(new URL(`../audio/cut-${type}.wav?v=2`, import.meta.url))
           .then(response => response.arrayBuffer())
           .then(bytes => ctx.decodeAudioData(bytes))
           .then(buffer => this.cuts.set(type, buffer))
