@@ -66,7 +66,7 @@ in `js/config.js` together with `ACTIVE_SPEED_FRACTION`.
 
 Startup waits for camera playback, model initialization, one inference (including an empty detection), and valid fruit image dimensions. After 15 seconds in any step a reload action appears without cancelling the operation. Errors include recovery guidance. The JSON startup array stores relative times, stage, model and error class within the same 60-second window as frames.
 
-Open **Debug ↓** at the bottom left on any screen. ModeManager keeps sampling and marks paused frames while suppressing sound triggers and gesture actions. Level time, spawning, physics, juice decay, boosts and the Continue delay use active time. Frames spanning menu changes are discarded for gameplay. Closing the panel resets stroke history and resumes with a zero time step.
+Open **↓** at the bottom left on any screen. ModeManager keeps sampling and marks paused frames while suppressing sound triggers and gesture actions. Level time, spawning, physics, juice decay, boosts and the Continue delay use active time. Frames spanning menu changes are discarded for gameplay. Closing the panel resets stroke history and resumes with a zero time step.
 
 Select the detector
 before playing, since switching reloads the page and clears the log.
@@ -158,7 +158,7 @@ fixed per new measurement and fades with the head; it never changes collisions.
 
 The game tries AudioContext.resume() at startup and observes state changes.
 If autoplay is blocked, the first click retries, including a tap on the
-large sound button. Explicit mute suppresses automatic retries in this page.
+large sound button. The menu checkbox persists explicit mute in localStorage under `fruit-slice:muted`. Muting skips startup and gesture retries until explicit activation. The playfield button is hidden while audio runs.
 The first active frame
 of each hand gesture plays the supplied `audio/air-whip.wav` at a speed
 based on wrist velocity. Direct cuts, including start and continue, play

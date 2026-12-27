@@ -13,7 +13,7 @@ Swipe your hand in front of your webcam to slice flying fruit and score points b
 
 The startup screen shows camera access, model loading and the first frame check. If a step takes more than 15 seconds, you can wait or choose **Try again** to reload the page.
 
-Open **Debug ↓** in the lower left to pause the game. Camera tracking continues. Close the menu or press Escape to resume. You can download the last minute of motion data and startup events as JSON. The log stays in this tab and contains no camera images or sound. Uncheck **Log last 60 seconds** to stop recording and clear it.
+Open **↓** in the lower left to pause the game. Camera tracking continues. Close the menu or press Escape to resume. You can download the last minute of motion data and startup events as JSON. The log stays in this tab and contains no camera images or sound. Uncheck **Log last 60 seconds** to stop recording and clear it.
 
 Choose **MediaPipe Pose Landmarker Lite** (default), **MoveNet Lightning** or **MoveNet Thunder**. The browser remembers the choice when local storage is available. Changing detectors restarts the game and clears the log. See the [technical documentation](docs/technical.md) for setup and testing.
 
@@ -30,4 +30,4 @@ fragments have no juice. The effect clears between rounds.
 
 ## Sound
 
-Sound starts automatically when the browser allows it. Otherwise click **Click to enable sound** at the bottom or tap anywhere in the game. Use **Mute sound** to turn it off. Faster swings sound shorter. Larger fruit makes a deeper, longer crackle.
+Sound starts automatically when the browser allows it. Otherwise click **Click to enable sound** at the bottom or tap anywhere in the game. Open **↓** and check **Mute sound** to silence the game across visits. Click **Click to enable sound** directly on the playfield to restore audio. Faster swings sound shorter. Larger fruit makes a deeper, longer crackle.

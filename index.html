@@ -17,13 +17,11 @@
       padding: .72em 1.3em; border-radius: 2em; box-shadow: 0 4px 20px #0007;
       max-width: calc(100vw - 32px); width: max-content;
     }
-    #sound-panel[aria-pressed=true] {
-      background: #101b1ce6; color: white; font-size: 16px; bottom: 16px;
-    }
+    #sound-panel[hidden] { display:none; }
     #sound-panel svg { width: 1.35em; flex: none; }
     #sound-panel:hover, #motion-debug summary:hover, #motion-debug button:hover { filter: brightness(1.2); }
     #motion-debug { position: fixed; bottom: 16px; left: 12px; z-index: 100; color: white; }
-    #motion-debug summary { list-style: none; width: fit-content; }
+    #motion-debug summary { list-style: none; width: fit-content; background:#15191780; padding:8px 14px; font-size:20px; }
     #motion-debug summary::-webkit-details-marker { display: none; }
     #motion-debug section {
       position: absolute; bottom: calc(100% + 10px); padding: 18px; border-radius: 16px;
@@ -34,7 +32,7 @@
     #motion-debug small { color: #d6e6e3; line-height: 1.4; }
     @media (max-width: 640px) {
       #motion-debug section { bottom: 155px; max-height: calc(100dvh - 190px); }
-      #sound-panel, #sound-panel[aria-pressed=true] { bottom: 80px; }
+      #sound-panel { bottom: 80px; }
     }
     body {
       margin: 0;
@@ -200,9 +198,10 @@
 </head>
 <body>
   <details id="motion-debug">
-    <summary>Debug ↓</summary>
+    <summary aria-label="Settings and diagnostics" title="Settings and diagnostics">↓</summary>
     <section aria-label="Tracking settings">
       <strong id="pause-status">Gameplay paused</strong>
+      <label><input id="mute" type="checkbox"> Mute sound</label>
       <label>Pose detector
         <select id="pose-detector"></select>
       </label>
@@ -249,7 +248,7 @@
     </div>
   </section>
 
-  <button id="sound-panel" type="button" aria-pressed="false">
+  <button id="sound-panel" type="button" hidden>
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
       <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/>
       <path d="M16 8q4 4 0 8M19 5q7 7 0 14"/>

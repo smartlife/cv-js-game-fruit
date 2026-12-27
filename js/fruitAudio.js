@@ -81,12 +81,17 @@ export const sounds = new FruitAudio();
 // resume may stay pending until a trusted gesture, so never await it at startup.
 // Remember explicit mute separately to prevent unrelated clicks undoing it.
 export function initSoundPanel(button) {
+  const key = 'fruit-slice:muted';
+  const mute = document.getElementById('mute');
   let muted = false;
+  try { muted = localStorage.getItem(key) === 'true'; }
+  catch { /* The toggle still works for this tab. */ }
   const label = button.querySelector('span');
   const refresh = () => {
     const on = !muted && sounds.ctx?.state === 'running';
-    button.setAttribute('aria-pressed', String(on));
-    label.textContent = on ? 'Mute sound' : 'Click to enable sound';
+    button.hidden = on;
+    mute.checked = muted;
+    label.textContent = 'Click to enable sound';
   };
   const attempt = () => {
     try {
@@ -97,15 +102,21 @@ export function initSoundPanel(button) {
       label.textContent = 'Sound unavailable';
     }
   };
-  button.onclick = () => {
-    muted = button.getAttribute('aria-pressed') === 'true';
+  // Persist only the user's choice. A blocked autoplay attempt is temporary.
+  const setMute = value => {
+    muted = value;
+    try { localStorage.setItem(key, String(value)); }
+    catch { /* Storage is optional. */ }
     if (muted) {
-      sounds.output.gain.value = 0;
+      if (sounds.output) sounds.output.gain.value = 0;
       refresh();
     } else attempt();
   };
+  mute.onchange = () => setMute(mute.checked);
+  button.onclick = () => setMute(false);
   document.addEventListener('click', event => {
-    if (!button.contains(event.target) && !muted && sounds.ctx?.state !== 'running') attempt();
+    if (event.target !== mute && !button.contains(event.target) && !muted && sounds.ctx?.state !== 'running') attempt();
   }, true);
-  attempt();
+  if (muted) refresh();
+  else attempt();
 }
